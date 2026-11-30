@@ -1,11 +1,11 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "0.6.9",
+  "version": "0.7.0",
   "apiVersion": 20,
   "entry": "plugin.js",
-  "description": "Galería multi-fuente. Candidatas a tema en «Para temas», guía local y 18+ con PIN.",
-  "descriptionEn": "Multi-source gallery. Theme candidates in Theme-ready tab, local guide and 18+ PIN.",
+  "description": "Galería multi-fuente. Pestaña Temas Susejing: packs oficiales (ZZZ, DAL, Fondos…). Candidatas, 18+ con PIN.",
+  "descriptionEn": "Multi-source gallery. Susejing Themes tab: official packs (ZZZ, DAL, Backgrounds…). Candidates, 18+ PIN.",
   "hosts": [
     "safebooru.org",
     "konachan.net",
@@ -21,7 +21,8 @@
     "api.rule34.xxx",
     "www.pixiv.net",
     "accounts.pixiv.net",
-    "app-api.pixiv.net"
+    "app-api.pixiv.net",
+    "raw.githubusercontent.com"
   ],
   "capabilities": [
     "screen"
@@ -42,7 +43,11 @@
     "utilities"
   ],
   "recommends": [
-    "Susejing/Susejing-Themes"
+    "Susejing/Susejing-Themes",
+    "Susejing/Susejing-Themes-BG",
+    "Susejing/Susejing-Themes-ZZZ",
+    "Susejing/Susejing-Themes-ZZZ-2",
+    "Susejing/Susejing-Themes-DAL"
   ],
   "provides": {
     "candidates": {
