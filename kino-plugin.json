@@ -1,14 +1,13 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "0.8.0",
-  "apiVersion": 20,
+  "version": "0.8.1",
+  "apiVersion": 19,
   "entry": "plugin.js",
-  "description": "Galería Susejing: pestaña Temas con todos los packs de temas (instalar y aplicar en un toque desde cada pack).",
-  "descriptionEn": "Susejing Gallery: Themes tab with every theme pack (install and one-tap apply from each pack).",
+  "description": "Galeria Susejing: pestana Temas con todos los packs (instalar y aplicar).",
   "author": "Susejing",
   "homepage": "https://github.com/Susejing/Susejing-Gallery",
-  "hosts": [],
+  "hosts": ["raw.githubusercontent.com", "github.com"],
   "capabilities": ["screen"],
   "screen": {
     "label": "Susejing Gallery",
