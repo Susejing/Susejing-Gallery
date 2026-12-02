@@ -1,10 +1,10 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "apiVersion": 19,
   "entry": "plugin.js",
-  "description": "Galeria Susejing: pestana Temas con todos los packs (instalar y aplicar).",
+  "description": "Galeria Susejing: instala y aplica todos los packs de temas Susejing.",
   "author": "Susejing",
   "homepage": "https://github.com/Susejing/Susejing-Gallery",
   "hosts": ["raw.githubusercontent.com", "github.com"],
