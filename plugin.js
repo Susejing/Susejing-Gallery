@@ -1,5 +1,6 @@
-// Susejing Gallery v0.8.2
-// UI simple y estable: lista de packs de temas (instalar / abrir y aplicar)
+// Susejing Gallery v0.8.3
+// apiVersion 20: go.installPlugin (19) + go.plugin (20)
+// Abrir pack con pantalla de aplicar; si no tiene screen, solo instalar + Apariencia
 
 const THEME_PACKS = [
   {
@@ -8,6 +9,7 @@ const THEME_PACKS = [
     name: "Susejing Themes",
     count: 4,
     blurb: "Noche, Sakura, Cian, Ascua",
+    hasScreen: true,
   },
   {
     repo: "Susejing/Susejing-Themes-BG",
@@ -15,6 +17,7 @@ const THEME_PACKS = [
     name: "Susejing Fondos",
     count: 8,
     blurb: "Ninja, NTE, Campo Dorado, ZZZ Calle...",
+    hasScreen: true,
   },
   {
     repo: "Susejing/Susejing-Themes-DAL",
@@ -22,55 +25,7 @@ const THEME_PACKS = [
     name: "Susejing DAL",
     count: 8,
     blurb: "Kurumi, Miku, Majikoi",
-  },
-  {
-    repo: "Susejing/Susejing-Themes-Sakura",
-    id: "susejing-themes-sakura",
-    name: "Sakura no Uta 1",
-    count: 8,
-    blurb: "Maids, luna, cerezos",
-  },
-  {
-    repo: "Susejing/Susejing-Themes-Sakura-2",
-    id: "susejing-themes-sakura-2",
-    name: "Sakura no Uta 2",
-    count: 8,
-    blurb: "Noche, paraguas, mural",
-  },
-  {
-    repo: "Susejing/Susejing-Themes-ZZZ",
-    id: "susejing-themes-zzz",
-    name: "ZZZ Parte 1",
-    count: 8,
-    blurb: "Jane, Nicole, Miyabi, Anby...",
-  },
-  {
-    repo: "Susejing/Susejing-Themes-ZZZ-2",
-    id: "susejing-themes-zzz-2",
-    name: "ZZZ Parte 2",
-    count: 8,
-    blurb: "Gentle House, Belle, Bangboo...",
-  },
-  {
-    repo: "Susejing/Susejing-Themes-ZZZ-3",
-    id: "susejing-themes-zzz-3",
-    name: "ZZZ Parte 3",
-    count: 8,
-    blurb: "Vampire, Ellen Maid, Halloween...",
-  },
-  {
-    repo: "Susejing/Susejing-Themes-ZZZ-4",
-    id: "susejing-themes-zzz-4",
-    name: "ZZZ Parte 4",
-    count: 8,
-    blurb: "Anby, Jane Leather, Pink Room...",
-  },
-  {
-    repo: "Susejing/Susejing-Themes-ZZZ-5",
-    id: "susejing-themes-zzz-5",
-    name: "ZZZ Parte 5",
-    count: 8,
-    blurb: "Arcade, Movie Night, Couch...",
+    hasScreen: true,
   },
   {
     repo: "Susejing/Susejing-Theme",
@@ -78,10 +33,94 @@ const THEME_PACKS = [
     name: "SusejLegend",
     count: 1,
     blurb: "Tema oficial SusejLegend",
+    hasScreen: true,
+  },
+  {
+    repo: "Susejing/Susejing-Themes-Sakura",
+    id: "susejing-themes-sakura",
+    name: "Sakura no Uta 1",
+    count: 8,
+    blurb: "Maids, luna, cerezos",
+    hasScreen: false,
+  },
+  {
+    repo: "Susejing/Susejing-Themes-Sakura-2",
+    id: "susejing-themes-sakura-2",
+    name: "Sakura no Uta 2",
+    count: 8,
+    blurb: "Noche, paraguas, mural",
+    hasScreen: false,
+  },
+  {
+    repo: "Susejing/Susejing-Themes-ZZZ",
+    id: "susejing-themes-zzz",
+    name: "ZZZ Parte 1",
+    count: 8,
+    blurb: "Jane, Nicole, Miyabi, Anby...",
+    hasScreen: false,
+  },
+  {
+    repo: "Susejing/Susejing-Themes-ZZZ-2",
+    id: "susejing-themes-zzz-2",
+    name: "ZZZ Parte 2",
+    count: 8,
+    blurb: "Gentle House, Belle, Bangboo...",
+    hasScreen: false,
+  },
+  {
+    repo: "Susejing/Susejing-Themes-ZZZ-3",
+    id: "susejing-themes-zzz-3",
+    name: "ZZZ Parte 3",
+    count: 8,
+    blurb: "Vampire, Ellen Maid, Halloween...",
+    hasScreen: false,
+  },
+  {
+    repo: "Susejing/Susejing-Themes-ZZZ-4",
+    id: "susejing-themes-zzz-4",
+    name: "ZZZ Parte 4",
+    count: 8,
+    blurb: "Anby, Jane Leather, Pink Room...",
+    hasScreen: false,
+  },
+  {
+    repo: "Susejing/Susejing-Themes-ZZZ-5",
+    id: "susejing-themes-zzz-5",
+    name: "ZZZ Parte 5",
+    count: 8,
+    blurb: "Arcade, Movie Night, Couch...",
+    hasScreen: false,
   },
 ];
 
 function packCard(pack) {
+  var buttons = [
+    {
+      type: "ElevatedButton",
+      key: "install_" + pack.id,
+      labelText: "Instalar pack",
+      labelTextEn: "Install pack",
+      onPressed: { go: { installPlugin: { repo: pack.repo } } },
+    },
+  ];
+
+  if (pack.hasScreen) {
+    buttons.push({
+      type: "ElevatedButton",
+      key: "open_" + pack.id,
+      labelText: "Abrir y aplicar",
+      labelTextEn: "Open and apply",
+      onPressed: { go: { plugin: { repo: pack.repo } } },
+    });
+  } else {
+    buttons.push({
+      type: "Text",
+      text: "Sin pantalla de aplicar: usa Ajustes > Apariencia tras instalar.",
+      style: "caption",
+      color: "muted",
+    });
+  }
+
   return {
     type: "Card",
     key: "pack_" + pack.id,
@@ -98,19 +137,7 @@ function packCard(pack) {
             style: "caption",
             color: "muted",
           },
-          {
-            type: "ElevatedButton",
-            labelText: "Instalar pack",
-            labelTextEn: "Install pack",
-            onPressed: { go: { installPlugin: { repo: pack.repo } } },
-          },
-          {
-            type: "ElevatedButton",
-            labelText: "Abrir y aplicar",
-            labelTextEn: "Open and apply",
-            onPressed: { go: { plugin: { repo: pack.repo } } },
-          },
-        ],
+        ].concat(buttons),
       },
     ],
   };
@@ -118,21 +145,35 @@ function packCard(pack) {
 
 export async function screen() {
   var kids = [
+    { type: "Text", text: "Temas Susejing", style: "title" },
     {
       type: "Text",
-      text: "Temas Susejing",
-      style: "title",
-    },
-    {
-      type: "Text",
-      text: "1) Instala el pack. 2) Toca Abrir y aplicar. 3) Elige el tema. Tambien en Ajustes > Apariencia.",
+      text: "Instalar abre la hoja de Kino. Abrir y aplicar entra al pack para tocar Aplicar tema. Si el pack ya esta instalado, Instalar solo avisa.",
       style: "body",
       color: "muted",
     },
+    {
+      type: "Text",
+      text: "Con pantalla de aplicar (recomendado)",
+      style: "h3",
+    },
   ];
-  for (var i = 0; i < THEME_PACKS.length; i++) {
-    kids.push(packCard(THEME_PACKS[i]));
+
+  var i;
+  for (i = 0; i < THEME_PACKS.length; i++) {
+    if (THEME_PACKS[i].hasScreen) kids.push(packCard(THEME_PACKS[i]));
   }
+
+  kids.push({
+    type: "Text",
+    text: "Solo instalar (aplicar en Apariencia)",
+    style: "h3",
+  });
+
+  for (i = 0; i < THEME_PACKS.length; i++) {
+    if (!THEME_PACKS[i].hasScreen) kids.push(packCard(THEME_PACKS[i]));
+  }
+
   return {
     type: "SingleChildScrollView",
     children: [
@@ -147,8 +188,6 @@ export async function screen() {
 }
 
 export async function screenEvent(ctx) {
-  if (ctx && ctx.name === "open") {
-    return { state: {} };
-  }
+  if (ctx && ctx.name === "open") return { state: {} };
   return null;
 }

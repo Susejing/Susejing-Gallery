@@ -1,10 +1,10 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "0.8.2",
-  "apiVersion": 19,
+  "version": "0.8.3",
+  "apiVersion": 20,
   "entry": "plugin.js",
-  "description": "Galeria Susejing: instala y aplica todos los packs de temas Susejing.",
+  "description": "Galeria Susejing: instala y abre packs de temas Susejing para aplicarlos.",
   "author": "Susejing",
   "homepage": "https://github.com/Susejing/Susejing-Gallery",
   "hosts": ["raw.githubusercontent.com", "github.com"],
@@ -23,8 +23,8 @@
     "Susejing/Susejing-Themes",
     "Susejing/Susejing-Themes-BG",
     "Susejing/Susejing-Themes-DAL",
+    "Susejing/Susejing-Theme",
     "Susejing/Susejing-Themes-Sakura",
-    "Susejing/Susejing-Themes-Sakura-2",
     "Susejing/Susejing-Themes-ZZZ",
     "Susejing/Susejing-Themes-ZZZ-2",
     "Susejing/Susejing-Themes-ZZZ-3"
