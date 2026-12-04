@@ -392,7 +392,7 @@ export async function screen({ state, lang }) {
     body = body.concat(postGrid(favs, isEs));
   } else if (tab === "history") {
     body.push({ type: "Text", text: isEs ? "Historial" : "History", style: "title" });
-    body body = body.concat(postGrid(history, isEs));
+    body = body.concat(postGrid(history, isEs));
   } else {
     body.push({
       type: "Row",
