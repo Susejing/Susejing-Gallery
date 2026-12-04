@@ -1,4 +1,4 @@
-// Susejing Gallery v0.9.2
+// Susejing Gallery v0.9.3
 // Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
