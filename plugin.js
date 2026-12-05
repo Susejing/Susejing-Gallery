@@ -1,4 +1,4 @@
-// Susejing Gallery v0.9.6
+// Susejing Gallery v0.9.7
 // Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
@@ -270,10 +270,10 @@ function navBar(isEs, tab) {
     value: tab,
     onChanged: { event: "setTab" },
     items: [
-      { key: "nb_browse", icon: "image", label: isEs ? "Explorar" : "Browse", labelEn: "Browse" },
-      { key: "nb_fav", icon: "bookmark", label: isEs ? "Favoritos" : "Saved", labelEn: "Saved" },
-      { key: "nb_hist", icon: "schedule", label: isEs ? "Historial" : "History", labelEn: "History" },
-      { key: "nb_packs", icon: "list", label: isEs ? "Packs" : "Packs", labelEn: "Packs" }
+      { key: "browse", icon: "image", label: isEs ? "Explorar" : "Browse", labelEn: "Browse" },
+      { key: "favorites", icon: "bookmark", label: isEs ? "Favoritos" : "Saved", labelEn: "Saved" },
+      { key: "history", icon: "schedule", label: isEs ? "Historial" : "History", labelEn: "History" },
+      { key: "packs", icon: "list", label: isEs ? "Packs" : "Packs", labelEn: "Packs" }
     ]
   };
 }
@@ -549,7 +549,10 @@ export async function screenEvent({ name, arg, value, state, lang }) {
   }
 
   if (name === "setTab") {
-    return { state: Object.assign({}, state, { uiTab: arg || value || "browse", view: null, detailPost: null }) };
+    var t = String(arg || value || "browse").replace(/^nb_/, "");
+    var MAPA = { browse: "browse", favorites: "favorites", fav: "favorites", history: "history", hist: "history", packs: "packs" };
+    t = MAPA[t] || "browse";
+    return { state: Object.assign({}, state, { uiTab: t, view: null, detailPost: null }) };
   }
 
   if (name === "changeSection") {
