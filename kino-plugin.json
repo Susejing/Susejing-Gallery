@@ -1,7 +1,7 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "0.9.3",
+  "version": "0.9.5",
   "apiVersion": 20,
   "entry": "plugin.js",
   "description": "Galeria multi-fuente Safe/18+ (Safebooru, Konachan, Wallhaven...) + packs de temas Susejing.",
@@ -50,9 +50,22 @@
     "Susejing/Susejing-Themes-DAL",
     "Susejing/Susejing-Theme",
     "Susejing/Susejing-Themes-Sakura",
+    "Susejing/Susejing-Themes-Sakura-2",
     "Susejing/Susejing-Themes-ZZZ",
     "Susejing/Susejing-Themes-ZZZ-2",
-    "Susejing/Susejing-Themes-ZZZ-3"
+    "Susejing/Susejing-Themes-ZZZ-3",
+    "Susejing/Susejing-Themes-ZZZ-4",
+    "Susejing/Susejing-Themes-ZZZ-5",
+    "Susejing/Susejing-Themes-NTE-Part1",
+    "Susejing/Susejing-Themes-NTE-Part2",
+    "Susejing/Susejing-Themes-NTE-Part3",
+    "Susejing/Susejing-Themes-NTE-Part4",
+    "Susejing/Susejing-Themes-NTE-Part5",
+    "Susejing/Susejing-Themes-NTE-Part6",
+    "Susejing/Susejing-Themes-NTE-Part7",
+    "Susejing/Susejing-Themes-Kurumi",
+    "Susejing/Susejing-Themes-Kurumi-2",
+    "Susejing/Susejing-Themes-Kurumi-3"
   ],
   "provides": {
     "candidates": {

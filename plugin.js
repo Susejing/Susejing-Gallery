@@ -1,4 +1,4 @@
-// Susejing Gallery v0.9.4
+// Susejing Gallery v0.9.5
 // Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
@@ -42,13 +42,16 @@ const THEME_PACKS = [
   { repo: "Susejing/Susejing-Themes-ZZZ-3", id: "susejing-themes-zzz-3", name: "ZZZ Parte 3", count: 8, blurb: "Ellen Maid, Halloween...", hasScreen: true },
   { repo: "Susejing/Susejing-Themes-ZZZ-4", id: "susejing-themes-zzz-4", name: "ZZZ Parte 4", count: 8, blurb: "Anby, Pink Room...", hasScreen: true },
   { repo: "Susejing/Susejing-Themes-ZZZ-5", id: "susejing-themes-zzz-5", name: "ZZZ Parte 5", count: 8, blurb: "Arcade, Movie Night...", hasScreen: true },
-  { repo: "Susejing/Susejing-Themes-NTE-Part1", id: "susejing-nte-part1", name: "NTE Part 1", count: 8, blurb: "Crimson, Tomato, Scarlet...", hasScreen: true },
-  { repo: "Susejing/Susejing-Themes-NTE-Part2", id: "susejing-nte-part2", name: "NTE Part 2", count: 8, blurb: "Deep Crimson, Scarlet Pulse...", hasScreen: true },
-  { repo: "Susejing/Susejing-Themes-NTE-Part3", id: "susejing-nte-part3", name: "NTE Part 3", count: 8, blurb: "Azure, Lilac, Lavender...", hasScreen: true },
-  { repo: "Susejing/Susejing-Themes-NTE-Part4", id: "susejing-nte-part4", name: "NTE Part 4", count: 8, blurb: "Mint, Navy, Soft Coral...", hasScreen: true },
-  { repo: "Susejing/Susejing-Themes-NTE-Part5", id: "susejing-nte-part5", name: "NTE Part 5", count: 8, blurb: "NTE 033-040", hasScreen: true },
-  { repo: "Susejing/Susejing-Themes-NTE-Part6", id: "susejing-nte-part6", name: "NTE Part 6", count: 8, blurb: "NTE 041-048", hasScreen: true },
-  { repo: "Susejing/Susejing-Themes-NTE-Part7", id: "susejing-nte-part7", name: "NTE Part 7", count: 5, blurb: "NTE 049-053", hasScreen: true },
+  { repo: "Susejing/Susejing-Themes-NTE-Part1", id: "susejing-nte-part1", name: "NTE Parte 1", count: 8, blurb: "Crimson City, Tomato, Scarlet...", hasScreen: true },
+  { repo: "Susejing/Susejing-Themes-NTE-Part2", id: "susejing-nte-part2", name: "NTE Parte 2", count: 8, blurb: "Deep Crimson, Scarlet Pulse...", hasScreen: true },
+  { repo: "Susejing/Susejing-Themes-NTE-Part3", id: "susejing-nte-part3", name: "NTE Parte 3", count: 8, blurb: "Azure, Lilac, Lavender...", hasScreen: true },
+  { repo: "Susejing/Susejing-Themes-NTE-Part4", id: "susejing-nte-part4", name: "NTE Parte 4", count: 8, blurb: "Mint, Navy, Soft Coral...", hasScreen: true },
+  { repo: "Susejing/Susejing-Themes-NTE-Part5", id: "susejing-nte-part5", name: "NTE Parte 5", count: 8, blurb: "NTE 033-040", hasScreen: true },
+  { repo: "Susejing/Susejing-Themes-NTE-Part6", id: "susejing-nte-part6", name: "NTE Parte 6", count: 8, blurb: "NTE 041-048", hasScreen: true },
+  { repo: "Susejing/Susejing-Themes-NTE-Part7", id: "susejing-nte-part7", name: "NTE Parte 7", count: 5, blurb: "NTE 049-053", hasScreen: true },
+  { repo: "Susejing/Susejing-Themes-Kurumi", id: "susejing-kurumi-1", name: "Kurumi Parte 1", count: 8, blurb: "Classic Night, Moonlight, Zafkiel...", hasScreen: true },
+  { repo: "Susejing/Susejing-Themes-Kurumi-2", id: "susejing-kurumi-2", name: "Kurumi Parte 2", count: 8, blurb: "Intimate, Origami, School Duo...", hasScreen: true },
+  { repo: "Susejing/Susejing-Themes-Kurumi-3", id: "susejing-kurumi-3", name: "Kurumi Parte 3", count: 6, blurb: "Dual Pistols, Red Back...", hasScreen: true },
 ];
 
 const LIMIT = 36;
@@ -141,4 +144,522 @@ function buildUrl(sourceId, tags, page) {
     default:
       return null;
   }
+}
+
+function normalizePosts(sourceId, data) {
+  if (!data) return [];
+  if (sourceId === "gelbooru" && data && !Array.isArray(data) && Array.isArray(data.post)) data = data.post;
+  if (sourceId === "rule34" && data && !Array.isArray(data) && Array.isArray(data.post)) data = data.post;
+  if (sourceId === "wallhaven_sfw" && data && Array.isArray(data.data)) {
+    return data.data.map(function (p) {
+      return {
+        id: String(p.id),
+        preview: (p.thumbs && (p.thumbs.small || p.thumbs.original)) || p.path,
+        sample: (p.thumbs && p.thumbs.large) || p.path,
+        file: p.path,
+        tags: Array.isArray(p.tags) ? p.tags.map(function (x) { return x.name; }).join(" ") : "",
+        width: p.dimension_x || null,
+        height: p.dimension_y || null,
+        sourceId: sourceId,
+      };
+    });
+  }
+  if (sourceId === "anime_pictures" && data && Array.isArray(data.posts)) {
+    return data.posts.map(function (p) {
+      var file = p.file_url || "";
+      var sample = p.sample_url || file;
+      var preview = p.small_preview || p.big_preview || sample;
+      return {
+        id: String(p.id),
+        preview: preview,
+        sample: sample,
+        file: file,
+        tags: Array.isArray(p.tags) ? p.tags.map(function (x) { return x.tag || x; }).join(" ") : "",
+        width: p.width || null,
+        height: p.height || null,
+        sourceId: sourceId,
+      };
+    }).filter(function (p) { return p.file || p.sample || p.preview; });
+  }
+  if (!Array.isArray(data)) return [];
+  return data.map(function (p) {
+    var preview = p.preview_url || p.preview_file_url || p.sample_url || p.large_file_url || p.file_url || "";
+    var sample = p.sample_url || p.large_file_url || p.file_url || preview;
+    var file = p.file_url || p.large_file_url || sample;
+    if (!file && p.directory && p.image) {
+      var base = sourceId === "safebooru" ? "https://safebooru.org/images" : "https://gelbooru.com/images";
+      file = base + "/" + p.directory + "/" + p.image;
+      sample = file;
+      preview = p.preview_url || file;
+    }
+    if (sourceId === "danbooru") {
+      preview = p.preview_file_url || preview;
+      sample = p.large_file_url || sample;
+      file = p.file_url || file;
+    }
+    if (!preview && !sample && !file) return null;
+    return {
+      id: String(p.id != null ? p.id : p.md5 || Math.random()),
+      preview: preview || sample || file,
+      sample: sample || file || preview,
+      file: file || sample || preview,
+      tags: String(p.tags || p.tag_string || ""),
+      width: p.width || p.image_width || null,
+      height: p.height || p.image_height || null,
+      sourceId: sourceId,
+    };
+  }).filter(Boolean);
+}
+
+async function fetchPosts(state) {
+  var source = sourceOf(state);
+  var url = buildUrl(source.id, state.query || "", state.page || 0);
+  if (!url) return { posts: [], error: "Fuente no soportada", hasMore: false };
+  try {
+    var res = await kino.fetch(url, {
+      headers: { "User-Agent": "SusejingGallery/0.9 (Kino)", Accept: "application/json" },
+    });
+    if (!res.ok) {
+      var hint = "";
+      if (res.status === 401 && (source.id === "gelbooru" || source.id === "rule34")) {
+        hint = " · Pon api_key y user_id en Ajustes del plugin";
+      }
+      return { posts: [], error: "Error " + res.status + " · " + source.name + hint, hasMore: false };
+    }
+    var text = await res.text();
+    if (!text || !String(text).trim()) {
+      return { posts: [], error: "Respuesta vacia · " + source.name, hasMore: false };
+    }
+    var data;
+    try { data = JSON.parse(text); } catch (_) {
+      return { posts: [], error: "JSON invalido · " + source.name, hasMore: false };
+    }
+    var posts = normalizePosts(source.id, data);
+    return { posts: posts, error: null, hasMore: posts.length >= LIMIT - 4 };
+  } catch (e) {
+    var msg = String((e && e.message) || e);
+    if (msg.indexOf("not allowed") !== -1) msg = "Host no permitido · " + source.name;
+    return { posts: [], error: msg, hasMore: false };
+  }
+}
+
+async function loadList(key) {
+  try {
+    var raw = await kino.storage.get(key);
+    if (!raw) return [];
+    var list = typeof raw === "string" ? JSON.parse(raw) : raw;
+    return Array.isArray(list) ? list : [];
+  } catch (_) { return []; }
+}
+
+async function saveList(key, list, max) {
+  var trimmed = (list || []).slice(0, max);
+  await kino.storage.set(key, JSON.stringify(trimmed));
+  return trimmed;
+}
+
+function isFav(favs, post) {
+  if (!post || !Array.isArray(favs)) return false;
+  var key = postKey(post);
+  return favs.some(function (f) { return postKey(f) === key; });
+}
+
+function themePackCards(isEs) {
+  return THEME_PACKS.map(function (pack) {
+    var kids = [
+      { type: "Text", text: pack.name, style: "h3" },
+      { type: "Text", text: pack.count + (isEs ? " temas · " : " themes · ") + pack.blurb, style: "caption", color: "muted" },
+      {
+        type: "ElevatedButton",
+        key: "install_" + pack.id,
+        labelText: isEs ? "Instalar pack" : "Install pack",
+        labelTextEn: "Install pack",
+        onPressed: { go: { installPlugin: { repo: pack.repo } } },
+      },
+    ];
+    if (pack.hasScreen) {
+      kids.push({
+        type: "ElevatedButton",
+        key: "open_" + pack.id,
+        labelText: isEs ? "Abrir y aplicar" : "Open and apply",
+        labelTextEn: "Open and apply",
+        onPressed: { go: { plugin: { repo: pack.repo } } },
+      });
+    } else {
+      kids.push({
+        type: "Text",
+        text: isEs ? "Tras instalar: Ajustes > Apariencia" : "After install: Settings > Appearance",
+        style: "caption",
+        color: "muted",
+      });
+    }
+    return { type: "Card", key: "pack_" + pack.id, children: [{ type: "Column", padding: 14, gap: 8, children: kids }] };
+  });
+}
+
+function postGrid(posts, isEs) {
+  if (!posts.length) {
+    return [{ type: "Text", text: isEs ? "Sin resultados" : "No results", style: "body", color: "muted" }];
+  }
+  return [{
+    type: "GridView",
+    crossAxisCount: 3,
+    mainAxisSpacing: 6,
+    crossAxisSpacing: 6,
+    children: posts.map(function (p) {
+      return {
+        type: "Card",
+        key: "p_" + p.sourceId + "_" + p.id,
+        onTap: { event: "openDetail", arg: JSON.stringify({ id: p.id, sourceId: p.sourceId }) },
+        children: [{
+          type: "Image",
+          url: p.preview || p.sample || p.file,
+          aspect: "1:1",
+          fit: "cover",
+        }],
+      };
+    }),
+  }];
+}
+
+export async function screen({ state, lang }) {
+  var isEs = lang !== "en";
+  state = state || {};
+  var section = sectionOf(state);
+  var source = sourceOf(state);
+  var sources = SOURCES[section];
+  var posts = Array.isArray(state.posts) ? state.posts : [];
+  var loading = state.loading === true;
+  var error = state.error || null;
+  var query = state.query || "";
+  var hasMore = state.hasMore !== false;
+  var favs = Array.isArray(state.favorites) ? state.favorites : [];
+  var history = Array.isArray(state.history) ? state.history : [];
+  var tab = state.uiTab || "browse";
+
+  if (state.view === "detail" && state.detailPost) {
+    var p = state.detailPost;
+    var fav = isFav(favs, p);
+    return {
+      type: "SingleChildScrollView",
+      children: [{
+        type: "Column",
+        padding: 16,
+        gap: 12,
+        children: [
+          { type: "Image", url: p.sample || p.file || p.preview, aspect: "3:4", fit: "contain" },
+          { type: "Text", text: (p.width && p.height) ? (p.width + "x" + p.height) : source.name, style: "caption", color: "muted" },
+          { type: "Text", text: String(p.tags || "").slice(0, 200), style: "caption" },
+          {
+            type: "ElevatedButton",
+            labelText: fav ? (isEs ? "Quitar favorito" : "Unfavorite") : (isEs ? "Favorito" : "Favorite"),
+            labelTextEn: fav ? "Unfavorite" : "Favorite",
+            onPressed: "toggleFav",
+          },
+          {
+            type: "ElevatedButton",
+            labelText: isEs ? "Abrir imagen" : "Open image",
+            labelTextEn: "Open image",
+            onPressed: { go: { url: p.file || p.sample || p.preview } },
+          },
+          {
+            type: "OutlinedButton",
+            labelText: isEs ? "Volver" : "Back",
+            labelTextEn: "Back",
+            onPressed: "closeDetail",
+          },
+        ],
+      }],
+    };
+  }
+
+  var body = [];
+
+  body.push({
+    type: "Row",
+    gap: 6,
+    children: [
+      { type: "Button", key: "t_browse", variant: tab === "browse" ? "primary" : "secondary", labelText: isEs ? "Explorar" : "Browse", onPressed: "setTab", arg: "browse" },
+      { type: "Button", key: "t_fav", variant: tab === "favorites" ? "primary" : "secondary", labelText: (isEs ? "Favoritos" : "Fav") + (favs.length ? " (" + favs.length + ")" : ""), onPressed: "setTab", arg: "favorites" },
+      { type: "Button", key: "t_hist", variant: tab === "history" ? "primary" : "secondary", labelText: isEs ? "Historial" : "History", onPressed: "setTab", arg: "history" },
+      { type: "Button", key: "t_packs", variant: tab === "packs" ? "primary" : "secondary", labelText: isEs ? "Packs" : "Packs", onPressed: "setTab", arg: "packs" },
+    ],
+  });
+
+  if (tab === "packs") {
+    body.push({ type: "Text", text: isEs ? "Packs de temas Susejing" : "Susejing theme packs", style: "title" });
+    body.push({
+      type: "Text",
+      text: isEs
+        ? "Instalar abre la hoja de Kino. Abrir y aplicar entra al pack para Aplicar tema."
+        : "Install opens Kino sheet. Open and apply goes to the pack to Apply theme.",
+      style: "body",
+      color: "muted",
+    });
+    body = body.concat(themePackCards(isEs));
+  } else if (tab === "favorites") {
+    body.push({ type: "Text", text: isEs ? "Favoritos" : "Favorites", style: "title" });
+    body = body.concat(postGrid(favs, isEs));
+  } else if (tab === "history") {
+    body.push({ type: "Text", text: isEs ? "Historial" : "History", style: "title" });
+    body = body.concat(postGrid(history, isEs));
+  } else {
+    body.push({
+      type: "Row",
+      gap: 8,
+      children: [
+        {
+          type: "Button",
+          key: "sec_safe",
+          variant: section === "safe" ? "primary" : "secondary",
+          labelText: "Safe",
+          onPressed: "changeSection",
+          arg: "safe",
+        },
+        {
+          type: "Button",
+          key: "sec_nsfw",
+          variant: section === "nsfw" ? "primary" : "secondary",
+          labelText: "18+",
+          onPressed: "changeSection",
+          arg: "nsfw",
+        },
+      ],
+    });
+
+    if (section === "nsfw" && !nsfwAllowed()) {
+      body.push({
+        type: "Text",
+        text: isEs
+          ? "18+ bloqueado. Activa Mostrar seccion 18+ en Ajustes del plugin (pide el PIN parental de Kino)."
+          : "18+ locked. Enable Show 18+ section in plugin Settings (asks for Kino parental PIN).",
+        style: "body",
+        color: "muted",
+      });
+    } else {
+      body.push({
+        type: "TextField",
+        key: "search",
+        kind: "search",
+        labelText: isEs ? "Buscar tags..." : "Search tags...",
+        labelTextEn: "Search tags...",
+        value: query,
+        onSubmitted: "search",
+      });
+
+      body.push({
+        type: "Row",
+        gap: 6,
+        children: sources.map(function (s) {
+          return {
+            type: "Button",
+            key: "src_" + s.id,
+            variant: source.id === s.id ? "primary" : "secondary",
+            labelText: s.name,
+            onPressed: "changeSource",
+            arg: s.id,
+          };
+        }),
+      });
+
+      if (loading && posts.length === 0) {
+        body.push({ type: "CircularProgressIndicator" });
+        body.push({ type: "Text", text: isEs ? "Cargando..." : "Loading...", color: "muted" });
+      } else if (error) {
+        body.push({ type: "Text", text: error, style: "body", color: "error" });
+        body.push({
+          type: "ElevatedButton",
+          labelText: isEs ? "Reintentar" : "Retry",
+          labelTextEn: "Retry",
+          onPressed: "reload",
+        });
+      } else {
+        body = body.concat(postGrid(posts, isEs));
+        if (hasMore && posts.length > 0) {
+          body.push({
+            type: "ElevatedButton",
+            labelText: isEs ? "Cargar mas" : "Load more",
+            labelTextEn: "Load more",
+            onPressed: "loadMore",
+          });
+        }
+      }
+    }
+  }
+
+  return {
+    type: "Scaffold",
+    appBar: {
+      type: "AppBar",
+      mergeWithKinoBar: true,
+      dense: true,
+      title: "Susejing Gallery",
+      leading: {
+        type: "IconButton",
+        icon: "close",
+        labelText: isEs ? "Cerrar" : "Close",
+        onPressed: { close: true },
+      },
+    },
+    body: {
+      type: "SingleChildScrollView",
+      children: [{ type: "Column", padding: 12, gap: 10, children: body }],
+    },
+  };
+}
+
+export async function screenEvent({ name, arg, state, lang }) {
+  var isEs = lang !== "en";
+  state = state || {};
+
+  if (name === "open") {
+    var favs = await loadList(FAV_KEY);
+    var hist = await loadList(HIST_KEY);
+    var init = {
+      uiTab: "browse",
+      section: "safe",
+      sourceId: "safebooru",
+      query: "",
+      page: 0,
+      posts: [],
+      loading: true,
+      error: null,
+      hasMore: true,
+      favorites: favs,
+      history: hist,
+      view: null,
+      detailPost: null,
+    };
+    var result = await fetchPosts(init);
+    init.posts = result.posts;
+    init.error = result.error;
+    init.hasMore = result.hasMore;
+    init.loading = false;
+    return { state: init };
+  }
+
+  if (name === "setTab") {
+    return { state: Object.assign({}, state, { uiTab: arg || "browse", view: null, detailPost: null }) };
+  }
+
+  if (name === "changeSection") {
+    var sec = arg === "nsfw" ? "nsfw" : "safe";
+    var list = SOURCES[sec];
+    var newState = Object.assign({}, state, {
+      section: sec,
+      sourceId: list[0].id,
+      page: 0,
+      posts: [],
+      loading: true,
+      error: null,
+      query: state.query || "",
+    });
+    var res = await fetchPosts(newState);
+    newState.posts = res.posts;
+    newState.error = res.error;
+    newState.hasMore = res.hasMore;
+    newState.loading = false;
+    return { state: newState };
+  }
+
+  if (name === "changeSource") {
+    var newState2 = Object.assign({}, state, {
+      sourceId: arg,
+      page: 0,
+      posts: [],
+      loading: true,
+      error: null,
+    });
+    var res2 = await fetchPosts(newState2);
+    newState2.posts = res2.posts;
+    newState2.error = res2.error;
+    newState2.hasMore = res2.hasMore;
+    newState2.loading = false;
+    return { state: newState2 };
+  }
+
+  if (name === "search") {
+    var q = normalizeQuery(arg || "");
+    var newState3 = Object.assign({}, state, {
+      query: q,
+      page: 0,
+      posts: [],
+      loading: true,
+      error: null,
+    });
+    var res3 = await fetchPosts(newState3);
+    newState3.posts = res3.posts;
+    newState3.error = res3.error;
+    newState3.hasMore = res3.hasMore;
+    newState3.loading = false;
+    return { state: newState3 };
+  }
+
+  if (name === "reload") {
+    var newState4 = Object.assign({}, state, { page: 0, posts: [], loading: true, error: null });
+    var res4 = await fetchPosts(newState4);
+    newState4.posts = res4.posts;
+    newState4.error = res4.error;
+    newState4.hasMore = res4.hasMore;
+    newState4.loading = false;
+    return { state: newState4 };
+  }
+
+  if (name === "loadMore") {
+    var nextPage = (state.page || 0) + 1;
+    var newState5 = Object.assign({}, state, { page: nextPage, loading: true });
+    var res5 = await fetchPosts(newState5);
+    var merged = (state.posts || []).concat(res5.posts || []);
+    newState5.posts = merged;
+    newState5.error = res5.error;
+    newState5.hasMore = res5.hasMore;
+    newState5.loading = false;
+    return { state: newState5 };
+  }
+
+  if (name === "openDetail") {
+    try {
+      var info = typeof arg === "string" ? JSON.parse(arg) : arg;
+      var posts = state.posts || [];
+      var post = posts.find(function (p) { return p.id === info.id && p.sourceId === info.sourceId; });
+      if (!post) {
+        var favs = state.favorites || [];
+        post = favs.find(function (p) { return p.id === info.id && p.sourceId === info.sourceId; });
+      }
+      if (!post) {
+        var hist = state.history || [];
+        post = hist.find(function (p) { return p.id === info.id && p.sourceId === info.sourceId; });
+      }
+      if (!post) return null;
+      var hist2 = Array.isArray(state.history) ? state.history.slice() : [];
+      hist2 = hist2.filter(function (h) { return postKey(h) !== postKey(post); });
+      hist2.unshift(post);
+      hist2 = await saveList(HIST_KEY, hist2, MAX_HIST);
+      return {
+        state: Object.assign({}, state, { view: "detail", detailPost: post, history: hist2 }),
+      };
+    } catch (_) { return null; }
+  }
+
+  if (name === "closeDetail") {
+    return { state: Object.assign({}, state, { view: null, detailPost: null }) };
+  }
+
+  if (name === "toggleFav") {
+    var post = state.detailPost;
+    if (!post) return null;
+    var favs2 = Array.isArray(state.favorites) ? state.favorites.slice() : [];
+    if (isFav(favs2, post)) {
+      favs2 = favs2.filter(function (f) { return postKey(f) !== postKey(post); });
+    } else {
+      favs2.unshift(post);
+    }
+    favs2 = await saveList(FAV_KEY, favs2, MAX_FAV);
+    return {
+      state: Object.assign({}, state, { favorites: favs2 }),
+      toast: isEs ? "Favoritos actualizados" : "Favorites updated",
+    };
+  }
+
+  return null;
 }
