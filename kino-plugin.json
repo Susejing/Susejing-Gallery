@@ -1,7 +1,7 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "0.9.5",
+  "version": "0.9.6",
   "apiVersion": 20,
   "entry": "plugin.js",
   "description": "Galeria multi-fuente Safe/18+ (Safebooru, Konachan, Wallhaven...) + packs de temas Susejing.",

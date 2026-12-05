@@ -1,4 +1,4 @@
-// Susejing Gallery v0.9.5
+// Susejing Gallery v0.9.6
 // Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
@@ -264,6 +264,20 @@ function isFav(favs, post) {
   return favs.some(function (f) { return postKey(f) === key; });
 }
 
+function navBar(isEs, tab) {
+  return {
+    type: "NavigationBar",
+    value: tab,
+    onChanged: { event: "setTab" },
+    items: [
+      { key: "nb_browse", icon: "image", label: isEs ? "Explorar" : "Browse", labelEn: "Browse" },
+      { key: "nb_fav", icon: "bookmark", label: isEs ? "Favoritos" : "Saved", labelEn: "Saved" },
+      { key: "nb_hist", icon: "schedule", label: isEs ? "Historial" : "History", labelEn: "History" },
+      { key: "nb_packs", icon: "list", label: isEs ? "Packs" : "Packs", labelEn: "Packs" }
+    ]
+  };
+}
+
 function themePackCards(isEs) {
   return THEME_PACKS.map(function (pack) {
     var kids = [
@@ -340,51 +354,51 @@ export async function screen({ state, lang }) {
   if (state.view === "detail" && state.detailPost) {
     var p = state.detailPost;
     var fav = isFav(favs, p);
+    var lista = tab === "favorites" ? favs : (tab === "history" ? history : posts);
+    var idxP = -1;
+    for (var ii = 0; ii < lista.length; ii++) { if (postKey(lista[ii]) === postKey(p)) { idxP = ii; break; } }
+    var posTxt = idxP >= 0 ? ((idxP + 1) + " / " + lista.length) : "";
+    var tags = String(p.tags || "").split(/\s+/).filter(Boolean).slice(0, 8);
+    var tagBtns = [];
+    for (var ti = 0; ti < tags.length; ti += 2) {
+      var filaT = [];
+      for (var tj = ti; tj < Math.min(ti + 2, tags.length); tj++) {
+        var tTxt = tags[tj].length > 18 ? tags[tj].slice(0, 17) + "…" : tags[tj];
+        filaT.push({
+          type: "OutlinedButton",
+          key: "tag_" + tj,
+          labelText: tTxt,
+          labelTextEn: tTxt,
+          onPressed: { event: "tagTap", arg: tags[tj] }
+        });
+      }
+      tagBtns.push({ type: "Row", gap: 8, children: filaT });
+    }
+    var detailKids = [
+      { type: "Image", url: p.sample || p.file || p.preview, aspect: "3:4", fit: "contain", key: "shareImg" },
+      { type: "Text", text: posTxt, style: "caption", color: "muted" },
+      { type: "Text", text: (p.width && p.height) ? (p.width + "x" + p.height) : source.name, style: "caption", color: "muted" },
+      { type: "Text", text: String(p.tags || "").slice(0, 300), style: "caption" }
+    ].concat(tagBtns);
+    detailKids.push({ type: "ElevatedButton", labelText: fav ? (isEs ? "Quitar favorito" : "Unfavorite") : (isEs ? "Favorito" : "Favorite"), labelTextEn: fav ? "Unfavorite" : "Favorite", onPressed: "toggleFav" });
+    detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Guardar imagen" : "Save image", labelTextEn: "Save image", onPressed: "shareImg" });
+    detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Abrir imagen" : "Open image", labelTextEn: "Open image", onPressed: { go: { url: p.file || p.sample || p.preview } } });
+    detailKids.push({ type: "OutlinedButton", labelText: isEs ? "Volver" : "Back", labelTextEn: "Back", onPressed: "closeDetail" });
     return {
-      type: "SingleChildScrollView",
-      children: [{
-        type: "Column",
-        padding: 16,
-        gap: 12,
-        children: [
-          { type: "Image", url: p.sample || p.file || p.preview, aspect: "3:4", fit: "contain" },
-          { type: "Text", text: (p.width && p.height) ? (p.width + "x" + p.height) : source.name, style: "caption", color: "muted" },
-          { type: "Text", text: String(p.tags || "").slice(0, 200), style: "caption" },
-          {
-            type: "ElevatedButton",
-            labelText: fav ? (isEs ? "Quitar favorito" : "Unfavorite") : (isEs ? "Favorito" : "Favorite"),
-            labelTextEn: fav ? "Unfavorite" : "Favorite",
-            onPressed: "toggleFav",
-          },
-          {
-            type: "ElevatedButton",
-            labelText: isEs ? "Abrir imagen" : "Open image",
-            labelTextEn: "Open image",
-            onPressed: { go: { url: p.file || p.sample || p.preview } },
-          },
-          {
-            type: "OutlinedButton",
-            labelText: isEs ? "Volver" : "Back",
-            labelTextEn: "Back",
-            onPressed: "closeDetail",
-          },
-        ],
-      }],
+      type: "Scaffold",
+      appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: posTxt || "Susejing Gallery",
+        leading: { type: "IconButton", icon: "arrow_back", labelText: isEs ? "Volver" : "Back", onPressed: "closeDetail" } },
+      bottomNavigationBar: navBar(isEs, tab),
+      body: { type: "SingleChildScrollView", zoom: true, flex: 1, children: [{
+        type: "Column", key: "detailCol", padding: 16, gap: 12,
+        onSwipeLeft: { event: "nextImg" }, onSwipeRight: { event: "prevImg" },
+        children: detailKids }] }
     };
   }
 
   var body = [];
 
-  body.push({
-    type: "Row",
-    gap: 6,
-    children: [
-      { type: "Button", key: "t_browse", variant: tab === "browse" ? "primary" : "secondary", labelText: isEs ? "Explorar" : "Browse", onPressed: "setTab", arg: "browse" },
-      { type: "Button", key: "t_fav", variant: tab === "favorites" ? "primary" : "secondary", labelText: (isEs ? "Favoritos" : "Fav") + (favs.length ? " (" + favs.length + ")" : ""), onPressed: "setTab", arg: "favorites" },
-      { type: "Button", key: "t_hist", variant: tab === "history" ? "primary" : "secondary", labelText: isEs ? "Historial" : "History", onPressed: "setTab", arg: "history" },
-      { type: "Button", key: "t_packs", variant: tab === "packs" ? "primary" : "secondary", labelText: isEs ? "Packs" : "Packs", onPressed: "setTab", arg: "packs" },
-    ],
-  });
+
 
   if (tab === "packs") {
     body.push({ type: "Text", text: isEs ? "Packs de temas Susejing" : "Susejing theme packs", style: "title" });
@@ -448,18 +462,13 @@ export async function screen({ state, lang }) {
       });
 
       body.push({
-        type: "Row",
-        gap: 6,
-        children: sources.map(function (s) {
-          return {
-            type: "Button",
-            key: "src_" + s.id,
-            variant: source.id === s.id ? "primary" : "secondary",
-            labelText: s.name,
-            onPressed: "changeSource",
-            arg: s.id,
-          };
-        }),
+        type: "DropdownButton",
+        key: "srcDrop",
+        labelText: isEs ? "Fuente" : "Source",
+        labelTextEn: "Source",
+        value: source.id,
+        onChanged: "changeSource",
+        options: sources.map(function (s) { return { value: s.id, label: s.name }; })
       });
 
       if (loading && posts.length === 0) {
@@ -501,6 +510,7 @@ export async function screen({ state, lang }) {
         onPressed: { close: true },
       },
     },
+    bottomNavigationBar: navBar(isEs, tab),
     body: {
       type: "SingleChildScrollView",
       children: [{ type: "Column", padding: 12, gap: 10, children: body }],
@@ -508,7 +518,7 @@ export async function screen({ state, lang }) {
   };
 }
 
-export async function screenEvent({ name, arg, state, lang }) {
+export async function screenEvent({ name, arg, value, state, lang }) {
   var isEs = lang !== "en";
   state = state || {};
 
@@ -539,7 +549,7 @@ export async function screenEvent({ name, arg, state, lang }) {
   }
 
   if (name === "setTab") {
-    return { state: Object.assign({}, state, { uiTab: arg || "browse", view: null, detailPost: null }) };
+    return { state: Object.assign({}, state, { uiTab: arg || value || "browse", view: null, detailPost: null }) };
   }
 
   if (name === "changeSection") {
@@ -564,7 +574,7 @@ export async function screenEvent({ name, arg, state, lang }) {
 
   if (name === "changeSource") {
     var newState2 = Object.assign({}, state, {
-      sourceId: arg,
+      sourceId: arg || value,
       page: 0,
       posts: [],
       loading: true,
@@ -659,6 +669,34 @@ export async function screenEvent({ name, arg, state, lang }) {
       state: Object.assign({}, state, { favorites: favs2 }),
       toast: isEs ? "Favoritos actualizados" : "Favorites updated",
     };
+  }
+
+
+  if (name === "nextImg" || name === "prevImg") {
+    var lista2 = state.uiTab === "favorites" ? (state.favorites || []) : (state.uiTab === "history" ? (state.history || []) : (state.posts || []));
+    var p2 = state.detailPost;
+    if (!p2 || !lista2.length) return null;
+    var ix = -1;
+    for (var k = 0; k < lista2.length; k++) { if (postKey(lista2[k]) === postKey(p2)) { ix = k; break; } }
+    if (ix < 0) ix = 0;
+    ix = name === "nextImg" ? (ix + 1) % lista2.length : (ix - 1 + lista2.length) % lista2.length;
+    return { state: Object.assign({}, state, { detailPost: lista2[ix] }) };
+  }
+
+  if (name === "shareImg") {
+    return { share: { key: "shareImg" } };
+  }
+
+  if (name === "tagTap") {
+    var q2 = normalizeQuery(arg || "");
+    if (!q2) return null;
+    var ns = Object.assign({}, state, { view: null, detailPost: null, uiTab: "browse", query: q2, page: 0, posts: [], loading: true, error: null });
+    var r2 = await fetchPosts(ns);
+    ns.posts = r2.posts;
+    ns.error = r2.error;
+    ns.hasMore = r2.hasMore;
+    ns.loading = false;
+    return { state: ns };
   }
 
   return null;
