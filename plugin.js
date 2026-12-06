@@ -7,7 +7,7 @@
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -738,8 +738,9 @@ export async function screenEvent({ name, arg, value, state, lang }) {
     init.error = result.error;
     init.hasMore = result.hasMore;
     init.loading = false;
-    // La tienda nace con el catálogo (cacheado 6 h): portadas reales.
-    try { init.packCatalog = await cargarCatalogo(false); } catch (_) { init.packCatalog = null; }
+    // OJO: el catálogo de la tienda NO se trae aquí — su lectura (21
+    // manifiestos) retrasaba el «open» tanto que Kino cortaba y las
+    // fuentes quedaban sin datos. Se trae al entrar a la pestaña Packs.
     return { state: init };
   }
 
