@@ -1,0 +1,1452 @@
+{
+  "v": 2,
+  "packs": [
+    {
+      "repo": "Susejing/Susejing-Themes",
+      "id": "susejing-themes",
+      "name": "Susejing Themes",
+      "count": 4,
+      "blurb": "Noche, Sakura, Cian, Ascua",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "susejing-night",
+          "nombre": "Susejing Noche",
+          "cover": null,
+          "accent": "#7C5CFF",
+          "bg": "#0B0B14",
+          "texto": "#F2F2F7"
+        },
+        {
+          "id": "susejing-sakura",
+          "nombre": "Susejing Sakura",
+          "cover": null,
+          "accent": "#FF6B9D",
+          "bg": "#120A10",
+          "texto": "#FFF0F5"
+        },
+        {
+          "id": "susejing-cyan",
+          "nombre": "Susejing Cian",
+          "cover": null,
+          "accent": "#00E5FF",
+          "bg": "#060E12",
+          "texto": "#E8FBFF"
+        },
+        {
+          "id": "susejing-ember",
+          "nombre": "Susejing Ascua",
+          "cover": null,
+          "accent": "#FF6B35",
+          "bg": "#100806",
+          "texto": "#FFF5EE"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-BG",
+      "id": "susejing-themes-bg",
+      "name": "Susejing Fondos",
+      "count": 8,
+      "blurb": "Ninja, NTE, Campo Dorado...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "ninja-night",
+          "nombre": "Ninja Noche",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-BG/main/ninja-night.webp",
+          "accent": "#8EC5FF",
+          "bg": "#050810",
+          "texto": "#EAF2FF"
+        },
+        {
+          "id": "nte-city",
+          "nombre": "NTE Ciudad",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-BG/main/nte-city.webp",
+          "accent": "#B794F6",
+          "bg": "#06040C",
+          "texto": "#F3EEFF"
+        },
+        {
+          "id": "nte-spiral",
+          "nombre": "NTE Espiral",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-BG/main/nte-spiral.webp",
+          "accent": "#38BDF8",
+          "bg": "#050C14",
+          "texto": "#E8F7FF"
+        },
+        {
+          "id": "nte-neon",
+          "nombre": "NTE Neon",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-BG/main/nte-neon.webp",
+          "accent": "#F472B6",
+          "bg": "#0A060C",
+          "texto": "#FFF0F7"
+        },
+        {
+          "id": "golden-field",
+          "nombre": "Campo Dorado",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-BG/main/golden-field.webp",
+          "accent": "#E8B84A",
+          "bg": "#0C0A06",
+          "texto": "#FFF8EB"
+        },
+        {
+          "id": "sunset-duo",
+          "nombre": "Atardecer Dorado",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-BG/main/sunset-duo.webp",
+          "accent": "#F0A06A",
+          "bg": "#0C0806",
+          "texto": "#FFF4EC"
+        },
+        {
+          "id": "princess-gold",
+          "nombre": "Princesa Dorada",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-BG/main/princess-gold.webp",
+          "accent": "#6BB3F0",
+          "bg": "#080A10",
+          "texto": "#F0F6FF"
+        },
+        {
+          "id": "zzz-crew",
+          "nombre": "ZZZ Calle",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-BG/main/zzz-crew.webp",
+          "accent": "#F5C518",
+          "bg": "#07080C",
+          "texto": "#F4F6FA"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-DAL",
+      "id": "susejing-themes-dal",
+      "name": "Susejing DAL Majikoi",
+      "count": 8,
+      "blurb": "Kurumi, Miku, Majikoi",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "kurumi-gothic",
+          "nombre": "Kurumi Gothic",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-DAL/main/kurumi-gothic.webp",
+          "accent": "#E11D48",
+          "bg": "#0A0608",
+          "texto": "#FFF1F2"
+        },
+        {
+          "id": "kurumi-clocks",
+          "nombre": "Kurumi Clocks",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-DAL/main/kurumi-clocks.webp",
+          "accent": "#E11D48",
+          "bg": "#0A0608",
+          "texto": "#FFF1F2"
+        },
+        {
+          "id": "kurumi-city",
+          "nombre": "Kurumi City",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-DAL/main/kurumi-city.webp",
+          "accent": "#E11D48",
+          "bg": "#0A0608",
+          "texto": "#FFF1F2"
+        },
+        {
+          "id": "miku-ice",
+          "nombre": "Miku Ice",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-DAL/main/miku-ice.webp",
+          "accent": "#22D3EE",
+          "bg": "#050B14",
+          "texto": "#E8F7FF"
+        },
+        {
+          "id": "kurumi-twin",
+          "nombre": "Kurumi Twin",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-DAL/main/kurumi-twin.webp",
+          "accent": "#E11D48",
+          "bg": "#0A0608",
+          "texto": "#FFF1F2"
+        },
+        {
+          "id": "majikoi-night",
+          "nombre": "Majikoi Night",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-DAL/main/majikoi-night.webp",
+          "accent": "#A78BFA",
+          "bg": "#08060E",
+          "texto": "#F3EEFF"
+        },
+        {
+          "id": "majikoi-ember",
+          "nombre": "Majikoi Ember",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-DAL/main/majikoi-ember.webp",
+          "accent": "#F97316",
+          "bg": "#0C0806",
+          "texto": "#FFF7ED"
+        },
+        {
+          "id": "majikoi-blade",
+          "nombre": "Majikoi Blade",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-DAL/main/majikoi-blade.webp",
+          "accent": "#38BDF8",
+          "bg": "#050A12",
+          "texto": "#E8F4FF"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Theme",
+      "id": "theme-susejlegend",
+      "name": "Susejlegend",
+      "count": 1,
+      "blurb": "Tema oficial",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "susejlegend",
+          "nombre": "Susejlegend",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Theme/main/background.webp",
+          "accent": "#22D3EE",
+          "bg": "#050B18",
+          "texto": "#E8F4FF"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-Sakura",
+      "id": "susejing-themes-sakura",
+      "name": "Susejing Sakura",
+      "count": 8,
+      "blurb": "Maids, luna, cerezos",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "maid-fence",
+          "nombre": "Maid Valla",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura/main/maid-fence.webp",
+          "accent": "#A78BFA",
+          "bg": "#0A0812",
+          "texto": "#F3EEFF"
+        },
+        {
+          "id": "halloween-devil",
+          "nombre": "Halloween Diablo",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura/main/halloween-devil.webp",
+          "accent": "#F472B6",
+          "bg": "#0A040C",
+          "texto": "#FFF0F7"
+        },
+        {
+          "id": "cafe-maid",
+          "nombre": "Café Maid",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura/main/cafe-maid.webp",
+          "accent": "#FBBF24",
+          "bg": "#0C0A06",
+          "texto": "#FFFBEB"
+        },
+        {
+          "id": "sky-duo",
+          "nombre": "Cielo Duo",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura/main/sky-duo.webp",
+          "accent": "#7DD3FC",
+          "bg": "#050B14",
+          "texto": "#E8F7FF"
+        },
+        {
+          "id": "moon-twins",
+          "nombre": "Luna Gemelas",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura/main/moon-twins.webp",
+          "accent": "#C4B5FD",
+          "bg": "#0A0812",
+          "texto": "#F3EEFF"
+        },
+        {
+          "id": "night-wave",
+          "nombre": "Noche Ola",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura/main/night-wave.webp",
+          "accent": "#38BDF8",
+          "bg": "#050A12",
+          "texto": "#E8F4FF"
+        },
+        {
+          "id": "sakura-hug",
+          "nombre": "Sakura Abrazo",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura/main/sakura-hug.webp",
+          "accent": "#F9A8D4",
+          "bg": "#0C080A",
+          "texto": "#FFF0F7"
+        },
+        {
+          "id": "grass-couple",
+          "nombre": "Hierba Pareja",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura/main/grass-couple.webp",
+          "accent": "#86EFAC",
+          "bg": "#060C08",
+          "texto": "#F0FFF4"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-Sakura-2",
+      "id": "susejing-themes-sakura-2",
+      "name": "Susejing Sakura 2",
+      "count": 8,
+      "blurb": "Noche, paraguas, mural",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "night-window",
+          "nombre": "Ventana Noche",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura-2/main/night-window.webp",
+          "accent": "#818CF8",
+          "bg": "#060610",
+          "texto": "#EEF0FF"
+        },
+        {
+          "id": "umbrella-sunset",
+          "nombre": "Paraguas Atardecer",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura-2/main/umbrella-sunset.webp",
+          "accent": "#F0ABFC",
+          "bg": "#0C0810",
+          "texto": "#FDF4FF"
+        },
+        {
+          "id": "stairs-look",
+          "nombre": "Escaleras",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura-2/main/stairs-look.webp",
+          "accent": "#F9A8D4",
+          "bg": "#0C0810",
+          "texto": "#FFF0F8"
+        },
+        {
+          "id": "maid-wind",
+          "nombre": "Maid Viento",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura-2/main/maid-wind.webp",
+          "accent": "#A78BFA",
+          "bg": "#0A0812",
+          "texto": "#F3EEFF"
+        },
+        {
+          "id": "maid-intimate",
+          "nombre": "Maid Íntima",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura-2/main/maid-intimate.webp",
+          "accent": "#F472B6",
+          "bg": "#0A060C",
+          "texto": "#FFF0F7"
+        },
+        {
+          "id": "sakura-path",
+          "nombre": "Sendero Sakura",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura-2/main/sakura-path.webp",
+          "accent": "#E879F9",
+          "bg": "#0C0610",
+          "texto": "#FDF4FF"
+        },
+        {
+          "id": "mural-group",
+          "nombre": "Mural Grupo",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura-2/main/mural-group.webp",
+          "accent": "#C4B5FD",
+          "bg": "#0A0812",
+          "texto": "#F3EEFF"
+        },
+        {
+          "id": "sakura-tree",
+          "nombre": "Árbol Sakura",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Sakura-2/main/sakura-tree.webp",
+          "accent": "#F9A8D4",
+          "bg": "#0C0810",
+          "texto": "#FFF0F8"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-ZZZ",
+      "id": "susejing-themes-zzz",
+      "name": "Susejing ZZZ",
+      "count": 8,
+      "blurb": "Jane, Nicole, Miyabi...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "zzz-jane-doe",
+          "nombre": "ZZZ • Jane Doe",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ/main/jane-doe.webp",
+          "accent": "#8B5CF6",
+          "bg": "#07040C",
+          "texto": "#DFD1FC"
+        },
+        {
+          "id": "zzz-nicole-pink",
+          "nombre": "ZZZ • Nicole Neon",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ/main/nicole-pink.webp",
+          "accent": "#EC4899",
+          "bg": "#0C060A",
+          "texto": "#FACCE2"
+        },
+        {
+          "id": "zzz-cunning-hares",
+          "nombre": "ZZZ • Cunning Hares",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ/main/cunning-hares.webp",
+          "accent": "#F97316",
+          "bg": "#0B0604",
+          "texto": "#FDD8BE"
+        },
+        {
+          "id": "zzz-hoshimi-miyabi",
+          "nombre": "ZZZ • Hoshimi Miyabi",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ/main/hoshimi-miyabi.webp",
+          "accent": "#7DD3FC",
+          "bg": "#04090E",
+          "texto": "#DBF3FE"
+        },
+        {
+          "id": "zzz-proxy-bench",
+          "nombre": "ZZZ • Proxy Bench",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ/main/proxy-bench.webp",
+          "accent": "#FB923C",
+          "bg": "#0A0704",
+          "texto": "#FEE0C8"
+        },
+        {
+          "id": "zzz-anby-neon",
+          "nombre": "ZZZ • Anby Neon",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ/main/anby-neon.webp",
+          "accent": "#22D3EE",
+          "bg": "#04090C",
+          "texto": "#C1F3FA"
+        },
+        {
+          "id": "zzz-soukaku",
+          "nombre": "ZZZ • Soukaku",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ/main/soukaku.webp",
+          "accent": "#38BDF8",
+          "bg": "#050A10",
+          "texto": "#C7EDFD"
+        },
+        {
+          "id": "zzz-victoria-night",
+          "nombre": "ZZZ • Victoria Night",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ/main/victoria-night.webp",
+          "accent": "#A78BFA",
+          "bg": "#07050C",
+          "texto": "#E6DFFE"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-ZZZ-2",
+      "id": "susejing-themes-zzz-2",
+      "name": "Susejing ZZZ Part 2",
+      "count": 8,
+      "blurb": "Belle, Bangboo...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "zzz-gentle-house",
+          "nombre": "ZZZ • Gentle House",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-2/main/gentle-house.webp",
+          "accent": "#F97316",
+          "bg": "#0F0701",
+          "texto": "#FDD8BE"
+        },
+        {
+          "id": "zzz-random-play",
+          "nombre": "ZZZ • Random Play",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-2/main/random-play.webp",
+          "accent": "#F59E0B",
+          "bg": "#0F0901",
+          "texto": "#FCE4BB"
+        },
+        {
+          "id": "zzz-belle-closeup",
+          "nombre": "ZZZ • Belle",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-2/main/belle-closeup.webp",
+          "accent": "#FB923C",
+          "bg": "#0F0904",
+          "texto": "#FEE0C8"
+        },
+        {
+          "id": "zzz-bangboo-screens",
+          "nombre": "ZZZ • Bangboo",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-2/main/bangboo-screens.webp",
+          "accent": "#FACC15",
+          "bg": "#0F0C01",
+          "texto": "#FEF1BD"
+        },
+        {
+          "id": "zzz-mooncakes",
+          "nombre": "ZZZ • Mooncakes",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-2/main/mooncakes.webp",
+          "accent": "#F59E0B",
+          "bg": "#0F0901",
+          "texto": "#FCE4BB"
+        },
+        {
+          "id": "zzz-skate-crew",
+          "nombre": "ZZZ • Skate Crew",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-2/main/skate-crew.webp",
+          "accent": "#22D3EE",
+          "bg": "#020D0E",
+          "texto": "#C1F3FA"
+        },
+        {
+          "id": "zzz-new-eridu",
+          "nombre": "ZZZ • New Eridu",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-2/main/new-eridu-street.webp",
+          "accent": "#38BDF8",
+          "bg": "#030B0F",
+          "texto": "#C7EDFD"
+        },
+        {
+          "id": "zzz-shopping-day",
+          "nombre": "ZZZ • Shopping Day",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-2/main/shopping-day.webp",
+          "accent": "#F59E0B",
+          "bg": "#0F0901",
+          "texto": "#FCE4BB"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-ZZZ-3",
+      "id": "susejing-themes-zzz-3",
+      "name": "Susejing ZZZ Part 3",
+      "count": 8,
+      "blurb": "Ellen Maid, Halloween...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "zzz-belle-vampire",
+          "nombre": "ZZZ • Belle Vampire",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-3/main/belle-vampire.webp",
+          "accent": "#DC2626",
+          "bg": "#0D0202",
+          "texto": "#F5C2C2"
+        },
+        {
+          "id": "zzz-halloween-crew",
+          "nombre": "ZZZ • Halloween Crew",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-3/main/halloween-crew.webp",
+          "accent": "#A855F7",
+          "bg": "#0A050F",
+          "texto": "#E7CFFD"
+        },
+        {
+          "id": "zzz-ellen-maid",
+          "nombre": "ZZZ • Ellen Maid",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-3/main/ellen-maid.webp",
+          "accent": "#5EEAD4",
+          "bg": "#060E0D",
+          "texto": "#D2F9F3"
+        },
+        {
+          "id": "zzz-miyabi-reach",
+          "nombre": "ZZZ • Miyabi",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-3/main/miyabi-reach.webp",
+          "accent": "#7DD3FC",
+          "bg": "#080D0F",
+          "texto": "#DBF3FE"
+        },
+        {
+          "id": "zzz-anby-burger",
+          "nombre": "ZZZ • Anby Burger",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-3/main/anby-burger.webp",
+          "accent": "#22D3EE",
+          "bg": "#020D0E",
+          "texto": "#C1F3FA"
+        },
+        {
+          "id": "zzz-corin-lanterns",
+          "nombre": "ZZZ • Corin Lanterns",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-3/main/corin-lanterns.webp",
+          "accent": "#A3E635",
+          "bg": "#0A0E03",
+          "texto": "#E5F8C6"
+        },
+        {
+          "id": "zzz-ellen-halloween",
+          "nombre": "ZZZ • Ellen Halloween",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-3/main/ellen-halloween.webp",
+          "accent": "#5EEAD4",
+          "bg": "#060E0D",
+          "texto": "#D2F9F3"
+        },
+        {
+          "id": "zzz-belle-bangboo",
+          "nombre": "ZZZ • Belle Bangboo",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-3/main/belle-bangboo.webp",
+          "accent": "#FB923C",
+          "bg": "#0F0904",
+          "texto": "#FEE0C8"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-ZZZ-4",
+      "id": "susejing-themes-zzz-4",
+      "name": "Susejing ZZZ Part 4",
+      "count": 8,
+      "blurb": "Anby, Pink Room...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "zzz-anby-heart",
+          "nombre": "ZZZ • Anby Heart",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-4/main/anby-heart.webp",
+          "accent": "#22D3EE",
+          "bg": "#020D0E",
+          "texto": "#C1F3FA"
+        },
+        {
+          "id": "zzz-anby-low",
+          "nombre": "ZZZ • Anby Low",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-4/main/anby-low.webp",
+          "accent": "#22D3EE",
+          "bg": "#020D0E",
+          "texto": "#C1F3FA"
+        },
+        {
+          "id": "zzz-belle-birthday",
+          "nombre": "ZZZ • Belle Birthday",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-4/main/belle-birthday.webp",
+          "accent": "#FB923C",
+          "bg": "#0F0904",
+          "texto": "#FEE0C8"
+        },
+        {
+          "id": "zzz-belle-kitchen",
+          "nombre": "ZZZ • Belle Kitchen",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-4/main/belle-kitchen.webp",
+          "accent": "#FB923C",
+          "bg": "#0F0904",
+          "texto": "#FEE0C8"
+        },
+        {
+          "id": "zzz-belle-laugh",
+          "nombre": "ZZZ • Belle Laugh",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-4/main/belle-laugh.webp",
+          "accent": "#FB923C",
+          "bg": "#0F0904",
+          "texto": "#FEE0C8"
+        },
+        {
+          "id": "zzz-cheerleader",
+          "nombre": "ZZZ • Cheerleader",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-4/main/cheerleader-reach.webp",
+          "accent": "#F472B6",
+          "bg": "#0F070B",
+          "texto": "#FCD8EB"
+        },
+        {
+          "id": "zzz-jane-leather",
+          "nombre": "ZZZ • Jane Leather",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-4/main/jane-leather.webp",
+          "accent": "#8B5CF6",
+          "bg": "#08060F",
+          "texto": "#DFD1FC"
+        },
+        {
+          "id": "zzz-pink-room",
+          "nombre": "ZZZ • Pink Room",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-4/main/pink-room.webp",
+          "accent": "#F472B6",
+          "bg": "#0F070B",
+          "texto": "#FCD8EB"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-ZZZ-5",
+      "id": "susejing-themes-zzz-5",
+      "name": "Susejing ZZZ Part 5",
+      "count": 8,
+      "blurb": "Arcade, Movie Night...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "zzz-arcade-duo",
+          "nombre": "ZZZ • Arcade Duo",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-5/main/arcade-duo.webp",
+          "accent": "#C084FC",
+          "bg": "#0C080F",
+          "texto": "#EDDDFE"
+        },
+        {
+          "id": "zzz-belle-cat-sit",
+          "nombre": "ZZZ • Belle Cat Sit",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-5/main/belle-cat-sit.webp",
+          "accent": "#FB923C",
+          "bg": "#0F0904",
+          "texto": "#FEE0C8"
+        },
+        {
+          "id": "zzz-belle-cat-stand",
+          "nombre": "ZZZ • Belle Cat Stand",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-5/main/belle-cat-stand.webp",
+          "accent": "#FB923C",
+          "bg": "#0F0904",
+          "texto": "#FEE0C8"
+        },
+        {
+          "id": "zzz-belle-closet",
+          "nombre": "ZZZ • Belle Closet",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-5/main/belle-closet.webp",
+          "accent": "#EC4899",
+          "bg": "#0E0409",
+          "texto": "#FACCE2"
+        },
+        {
+          "id": "zzz-belle-couch",
+          "nombre": "ZZZ • Belle Couch",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-5/main/belle-couch.webp",
+          "accent": "#FB923C",
+          "bg": "#0F0904",
+          "texto": "#FEE0C8"
+        },
+        {
+          "id": "zzz-belle-selfie",
+          "nombre": "ZZZ • Belle Selfie",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-5/main/belle-selfie.webp",
+          "accent": "#F472B6",
+          "bg": "#0F070B",
+          "texto": "#FCD8EB"
+        },
+        {
+          "id": "zzz-movie-kiss",
+          "nombre": "ZZZ • Movie Kiss",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-5/main/movie-kiss.webp",
+          "accent": "#6D28D9",
+          "bg": "#07020D",
+          "texto": "#D6C3F4"
+        },
+        {
+          "id": "zzz-movie-night",
+          "nombre": "ZZZ • Movie Night",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-5/main/movie-night.webp",
+          "accent": "#6D28D9",
+          "bg": "#07020D",
+          "texto": "#D6C3F4"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-NTE-Part1",
+      "id": "susejing-nte-part1",
+      "name": "Susejing NTE Clean Part 1",
+      "count": 8,
+      "blurb": "Crimson City, Tomato, Scarlet...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "nte-c001-crimson-city",
+          "nombre": "NTE • Crimson City",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part1/main/001.webp",
+          "accent": "#B91C1C",
+          "bg": "#080404",
+          "texto": "#FEE2E2"
+        },
+        {
+          "id": "nte-c002-tomato-lacrimosa",
+          "nombre": "NTE • Tomato Lacrimosa",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part1/main/002.webp",
+          "accent": "#991B1B",
+          "bg": "#0A0404",
+          "texto": "#FEE2E2"
+        },
+        {
+          "id": "nte-c003-scarlet-gaze",
+          "nombre": "NTE • Scarlet Gaze",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part1/main/003.webp",
+          "accent": "#9F1239",
+          "bg": "#080404",
+          "texto": "#FFE4E6"
+        },
+        {
+          "id": "nte-c004-golden-ember",
+          "nombre": "NTE • Golden Ember",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part1/main/004.webp",
+          "accent": "#B45309",
+          "bg": "#0A0804",
+          "texto": "#FEF3C7"
+        },
+        {
+          "id": "nte-c005-pink-neon",
+          "nombre": "NTE • Pink Neon",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part1/main/005.webp",
+          "accent": "#BE185D",
+          "bg": "#0C060A",
+          "texto": "#FCE7F3"
+        },
+        {
+          "id": "nte-c006-cyber-red",
+          "nombre": "NTE • Cyber Red",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part1/main/006.webp",
+          "accent": "#B91C1C",
+          "bg": "#080404",
+          "texto": "#FEE2E2"
+        },
+        {
+          "id": "nte-c007-midnight-rose",
+          "nombre": "NTE • Midnight Rose",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part1/main/007.webp",
+          "accent": "#9F1239",
+          "bg": "#080406",
+          "texto": "#FFE4E6"
+        },
+        {
+          "id": "nte-c008-violet-spark",
+          "nombre": "NTE • Violet Spark",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part1/main/008.webp",
+          "accent": "#6B21A8",
+          "bg": "#08060C",
+          "texto": "#F3E8FF"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-NTE-Part2",
+      "id": "susejing-nte-part2",
+      "name": "Susejing NTE Clean Part 2",
+      "count": 8,
+      "blurb": "Deep Crimson, Scarlet Pulse...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "nte-c009-deep-crimson",
+          "nombre": "NTE • Deep Crimson",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part2/main/009.webp",
+          "accent": "#B91C1C",
+          "bg": "#080404",
+          "texto": "#FEE2E2"
+        },
+        {
+          "id": "nte-c010-tomato-night",
+          "nombre": "NTE • Tomato Night",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part2/main/010.webp",
+          "accent": "#991B1B",
+          "bg": "#0A0404",
+          "texto": "#FEE2E2"
+        },
+        {
+          "id": "nte-c011-scarlet-pulse",
+          "nombre": "NTE • Scarlet Pulse",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part2/main/011.webp",
+          "accent": "#9F1239",
+          "bg": "#080404",
+          "texto": "#FFE4E6"
+        },
+        {
+          "id": "nte-c012-soft-azure",
+          "nombre": "NTE • Soft Azure",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part2/main/012.webp",
+          "accent": "#0369A1",
+          "bg": "#040A12",
+          "texto": "#E0F2FE"
+        },
+        {
+          "id": "nte-c013-violet-dusk",
+          "nombre": "NTE • Violet Dusk",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part2/main/013.webp",
+          "accent": "#6B21A8",
+          "bg": "#08060C",
+          "texto": "#F3E8FF"
+        },
+        {
+          "id": "nte-c014-cyber-pink",
+          "nombre": "NTE • Cyber Pink",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part2/main/014.webp",
+          "accent": "#BE185D",
+          "bg": "#0C060A",
+          "texto": "#FCE7F3"
+        },
+        {
+          "id": "nte-c015-scarlet-dream",
+          "nombre": "NTE • Scarlet Dream",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part2/main/015.webp",
+          "accent": "#9F1239",
+          "bg": "#080406",
+          "texto": "#FFE4E6"
+        },
+        {
+          "id": "nte-c016-azure-veil",
+          "nombre": "NTE • Azure Veil",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part2/main/016.webp",
+          "accent": "#0369A1",
+          "bg": "#040A12",
+          "texto": "#E0F2FE"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-NTE-Part3",
+      "id": "susejing-nte-part3",
+      "name": "Susejing NTE Clean Part 3",
+      "count": 8,
+      "blurb": "Azure, Lilac, Lavender...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "nte-c017-final-azure",
+          "nombre": "NTE • Final Azure",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part3/main/017.webp",
+          "accent": "#0369A1",
+          "bg": "#040A12",
+          "texto": "#E0F2FE"
+        },
+        {
+          "id": "nte-c018-soft-lilac",
+          "nombre": "NTE • Soft Lilac",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part3/main/018.webp",
+          "accent": "#6B21A8",
+          "bg": "#08060C",
+          "texto": "#F3E8FF"
+        },
+        {
+          "id": "nte-c019-lavender-night",
+          "nombre": "NTE • Lavender Night",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part3/main/019.webp",
+          "accent": "#6B21A8",
+          "bg": "#08060C",
+          "texto": "#F3E8FF"
+        },
+        {
+          "id": "nte-c020-rose-ember",
+          "nombre": "NTE • Rose Ember",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part3/main/020.webp",
+          "accent": "#BE185D",
+          "bg": "#0C060A",
+          "texto": "#FCE7F3"
+        },
+        {
+          "id": "nte-c021-final-crimson",
+          "nombre": "NTE • Final Crimson",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part3/main/021.webp",
+          "accent": "#B91C1C",
+          "bg": "#080404",
+          "texto": "#FEE2E2"
+        },
+        {
+          "id": "nte-c022-soft-peach",
+          "nombre": "NTE • Soft Peach",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part3/main/022.webp",
+          "accent": "#BE185D",
+          "bg": "#0C060A",
+          "texto": "#FCE7F3"
+        },
+        {
+          "id": "nte-c023-crimson-pulse",
+          "nombre": "NTE • Crimson Pulse",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part3/main/023.webp",
+          "accent": "#9F1239",
+          "bg": "#080406",
+          "texto": "#FFE4E6"
+        },
+        {
+          "id": "nte-c024-golden-veil",
+          "nombre": "NTE • Golden Veil",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part3/main/024.webp",
+          "accent": "#B45309",
+          "bg": "#0A0804",
+          "texto": "#FEF3C7"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-NTE-Part4",
+      "id": "susejing-nte-part4",
+      "name": "Susejing NTE Clean Part 4",
+      "count": 8,
+      "blurb": "Mint, Navy, Soft Coral...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "nte-c025",
+          "nombre": "NTE • Mint Glow",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part4/main/025.webp",
+          "accent": "#14B8A6",
+          "bg": "#04120F",
+          "texto": "#CCFBF1"
+        },
+        {
+          "id": "nte-c026",
+          "nombre": "NTE • Navy Spark",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part4/main/026.webp",
+          "accent": "#3B82F6",
+          "bg": "#040A14",
+          "texto": "#DBEAFE"
+        },
+        {
+          "id": "nte-c027",
+          "nombre": "NTE • Soft Coral",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part4/main/027.webp",
+          "accent": "#FB7185",
+          "bg": "#100A0C",
+          "texto": "#FFF1F2"
+        },
+        {
+          "id": "nte-c028",
+          "nombre": "NTE • Deep Night",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part4/main/028.webp",
+          "accent": "#7C3AED",
+          "bg": "#0A0612",
+          "texto": "#F5F3FF"
+        },
+        {
+          "id": "nte-c029",
+          "nombre": "NTE • Pink Shadow",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part4/main/029.webp",
+          "accent": "#EC4899",
+          "bg": "#0F0810",
+          "texto": "#FDF2F8"
+        },
+        {
+          "id": "nte-c030",
+          "nombre": "NTE • Cyber Lilac",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part4/main/030.webp",
+          "accent": "#C084FC",
+          "bg": "#0A0610",
+          "texto": "#F3E8FF"
+        },
+        {
+          "id": "nte-c031",
+          "nombre": "NTE • Soft Mint",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part4/main/031.webp",
+          "accent": "#14B8A6",
+          "bg": "#04120F",
+          "texto": "#CCFBF1"
+        },
+        {
+          "id": "nte-c032",
+          "nombre": "NTE • Teal Mist",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part4/main/032.webp",
+          "accent": "#14B8A6",
+          "bg": "#04120F",
+          "texto": "#CCFBF1"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-NTE-Part5",
+      "id": "susejing-nte-part5",
+      "name": "Susejing NTE Clean Part 5",
+      "count": 8,
+      "blurb": "NTE 033-040",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "nte-c033",
+          "nombre": "NTE • 033",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part5/main/033.webp",
+          "accent": "#B91C1C",
+          "bg": "#080404",
+          "texto": "#FEE2E2"
+        },
+        {
+          "id": "nte-c034",
+          "nombre": "NTE • 034",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part5/main/034.webp",
+          "accent": "#9F1239",
+          "bg": "#080406",
+          "texto": "#FFE4E6"
+        },
+        {
+          "id": "nte-c035",
+          "nombre": "NTE • 035",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part5/main/035.webp",
+          "accent": "#0369A1",
+          "bg": "#040A12",
+          "texto": "#E0F2FE"
+        },
+        {
+          "id": "nte-c036",
+          "nombre": "NTE • 036",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part5/main/036.webp",
+          "accent": "#6B21A8",
+          "bg": "#08060C",
+          "texto": "#F3E8FF"
+        },
+        {
+          "id": "nte-c037",
+          "nombre": "NTE • 037",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part5/main/037.webp",
+          "accent": "#BE185D",
+          "bg": "#0C060A",
+          "texto": "#FCE7F3"
+        },
+        {
+          "id": "nte-c038",
+          "nombre": "NTE • 038",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part5/main/038.webp",
+          "accent": "#B45309",
+          "bg": "#0A0804",
+          "texto": "#FEF3C7"
+        },
+        {
+          "id": "nte-c039",
+          "nombre": "NTE • 039",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part5/main/039.webp",
+          "accent": "#9F1239",
+          "bg": "#080406",
+          "texto": "#FFE4E6"
+        },
+        {
+          "id": "nte-c040",
+          "nombre": "NTE • 040",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part5/main/040.webp",
+          "accent": "#0369A1",
+          "bg": "#040A12",
+          "texto": "#E0F2FE"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-NTE-Part6",
+      "id": "susejing-nte-part6",
+      "name": "Susejing NTE Clean Part 6",
+      "count": 8,
+      "blurb": "NTE 041-048",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "nte-c041",
+          "nombre": "NTE • 041",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part6/main/041.webp",
+          "accent": "#B91C1C",
+          "bg": "#080404",
+          "texto": "#FEE2E2"
+        },
+        {
+          "id": "nte-c042",
+          "nombre": "NTE • 042",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part6/main/042.webp",
+          "accent": "#9F1239",
+          "bg": "#080406",
+          "texto": "#FFE4E6"
+        },
+        {
+          "id": "nte-c043",
+          "nombre": "NTE • 043",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part6/main/043.webp",
+          "accent": "#0369A1",
+          "bg": "#040A12",
+          "texto": "#E0F2FE"
+        },
+        {
+          "id": "nte-c044",
+          "nombre": "NTE • 044",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part6/main/044.webp",
+          "accent": "#6B21A8",
+          "bg": "#08060C",
+          "texto": "#F3E8FF"
+        },
+        {
+          "id": "nte-c045",
+          "nombre": "NTE • 045",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part6/main/045.webp",
+          "accent": "#BE185D",
+          "bg": "#0C060A",
+          "texto": "#FCE7F3"
+        },
+        {
+          "id": "nte-c046",
+          "nombre": "NTE • 046",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part6/main/046.webp",
+          "accent": "#B45309",
+          "bg": "#0A0804",
+          "texto": "#FEF3C7"
+        },
+        {
+          "id": "nte-c047",
+          "nombre": "NTE • 047",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part6/main/047.webp",
+          "accent": "#9F1239",
+          "bg": "#080406",
+          "texto": "#FFE4E6"
+        },
+        {
+          "id": "nte-c048",
+          "nombre": "NTE • 048",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part6/main/048.webp",
+          "accent": "#0369A1",
+          "bg": "#040A12",
+          "texto": "#E0F2FE"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-NTE-Part7",
+      "id": "susejing-nte-part7",
+      "name": "Susejing NTE Clean Part 7",
+      "count": 5,
+      "blurb": "NTE 049-053",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "nte-c049",
+          "nombre": "NTE • 049",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part7/main/049.webp",
+          "accent": "#B91C1C",
+          "bg": "#080404",
+          "texto": "#FEE2E2"
+        },
+        {
+          "id": "nte-c050",
+          "nombre": "NTE • 050",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part7/main/050.webp",
+          "accent": "#9F1239",
+          "bg": "#080406",
+          "texto": "#FFE4E6"
+        },
+        {
+          "id": "nte-c051",
+          "nombre": "NTE • 051",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part7/main/051.webp",
+          "accent": "#0369A1",
+          "bg": "#040A12",
+          "texto": "#E0F2FE"
+        },
+        {
+          "id": "nte-c052",
+          "nombre": "NTE • 052",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part7/main/052.webp",
+          "accent": "#6B21A8",
+          "bg": "#08060C",
+          "texto": "#F3E8FF"
+        },
+        {
+          "id": "nte-c053",
+          "nombre": "NTE • 053",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-NTE-Part7/main/053.webp",
+          "accent": "#BE185D",
+          "bg": "#0C060A",
+          "texto": "#FCE7F3"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-Kurumi",
+      "id": "susejing-kurumi-1",
+      "name": "Susejing Kurumi Part 1",
+      "count": 8,
+      "blurb": "Classic Night, Moonlight, Zafkiel...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "kurumi-classic-night",
+          "nombre": "Kurumi • Classic Night",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi/main/47.webp",
+          "accent": "#B91C1C",
+          "bg": "#0D0202",
+          "texto": "#EBBFBF"
+        },
+        {
+          "id": "kurumi-moonlight",
+          "nombre": "Kurumi • Moonlight Balcony",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi/main/44.webp",
+          "accent": "#9B1B30",
+          "bg": "#0B0203",
+          "texto": "#E3BFC5"
+        },
+        {
+          "id": "kurumi-clock-face",
+          "nombre": "Kurumi • Clock Face",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi/main/35.webp",
+          "accent": "#D4A017",
+          "bg": "#0F0B02",
+          "texto": "#F3E4BE"
+        },
+        {
+          "id": "kurumi-zafkiel",
+          "nombre": "Kurumi • Zafkiel Dance",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi/main/19.webp",
+          "accent": "#D4A017",
+          "bg": "#0F0B02",
+          "texto": "#F3E4BE"
+        },
+        {
+          "id": "kurumi-cafe",
+          "nombre": "Kurumi • Iced Tea",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi/main/16.webp",
+          "accent": "#C41E3A",
+          "bg": "#0E0204",
+          "texto": "#EEC0C8"
+        },
+        {
+          "id": "kurumi-alley",
+          "nombre": "Kurumi • Alley",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi/main/15.webp",
+          "accent": "#C41E3A",
+          "bg": "#0E0204",
+          "texto": "#EEC0C8"
+        },
+        {
+          "id": "kurumi-rooftop",
+          "nombre": "Kurumi • Rooftop Moon",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi/main/11.webp",
+          "accent": "#C41E3A",
+          "bg": "#0E0204",
+          "texto": "#EEC0C8"
+        },
+        {
+          "id": "kurumi-red-moon",
+          "nombre": "Kurumi • Red Moon Watch",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi/main/09.webp",
+          "accent": "#B91C1C",
+          "bg": "#0D0202",
+          "texto": "#EBBFBF"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-Kurumi-2",
+      "id": "susejing-kurumi-2",
+      "name": "Susejing Kurumi Part 2",
+      "count": 8,
+      "blurb": "Intimate, Origami, School Duo...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "kurumi-lingerie",
+          "nombre": "Kurumi • Intimate",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-2/main/46.webp",
+          "accent": "#C41E3A",
+          "bg": "#0E0204",
+          "texto": "#EEC0C8"
+        },
+        {
+          "id": "kurumi-duo-white",
+          "nombre": "Kurumi • With Origami",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-2/main/41.webp",
+          "accent": "#E63946",
+          "bg": "#100405",
+          "texto": "#F8C8CB"
+        },
+        {
+          "id": "kurumi-bed-clock",
+          "nombre": "Kurumi • Time Bed",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-2/main/34.webp",
+          "accent": "#D4A017",
+          "bg": "#0F0B02",
+          "texto": "#F3E4BE"
+        },
+        {
+          "id": "kurumi-clock-angle",
+          "nombre": "Kurumi • Clock Angle",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-2/main/33.webp",
+          "accent": "#D4A017",
+          "bg": "#0F0B02",
+          "texto": "#F3E4BE"
+        },
+        {
+          "id": "kurumi-closeup",
+          "nombre": "Kurumi • Close Portrait",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-2/main/18.webp",
+          "accent": "#C41E3A",
+          "bg": "#0E0204",
+          "texto": "#EEC0C8"
+        },
+        {
+          "id": "kurumi-pointing",
+          "nombre": "Kurumi • Pointing",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-2/main/17.webp",
+          "accent": "#C41E3A",
+          "bg": "#0E0204",
+          "texto": "#EEC0C8"
+        },
+        {
+          "id": "kurumi-duo-school",
+          "nombre": "Kurumi • School Duo",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-2/main/14.webp",
+          "accent": "#E63946",
+          "bg": "#100405",
+          "texto": "#F8C8CB"
+        },
+        {
+          "id": "kurumi-cat",
+          "nombre": "Kurumi • Cat Form",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-2/main/13.webp",
+          "accent": "#E63946",
+          "bg": "#100405",
+          "texto": "#F8C8CB"
+        }
+      ]
+    },
+    {
+      "repo": "Susejing/Susejing-Themes-Kurumi-3",
+      "id": "susejing-kurumi-3",
+      "name": "Susejing Kurumi Part 3",
+      "count": 6,
+      "blurb": "Dual Pistols, Red Back...",
+      "hasScreen": true,
+      "accent": null,
+      "themes": [
+        {
+          "id": "kurumi-dual-pistols",
+          "nombre": "Kurumi • Dual Pistols",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-3/main/12.webp",
+          "accent": "#C41E3A",
+          "bg": "#0E0204",
+          "texto": "#EEC0C8"
+        },
+        {
+          "id": "kurumi-sunset",
+          "nombre": "Kurumi • Sunset Pole",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-3/main/10.webp",
+          "accent": "#9B1B30",
+          "bg": "#0B0203",
+          "texto": "#E3BFC5"
+        },
+        {
+          "id": "kurumi-back-red",
+          "nombre": "Kurumi • Red Back",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-3/main/10b.webp",
+          "accent": "#B91C1C",
+          "bg": "#0D0202",
+          "texto": "#EBBFBF"
+        },
+        {
+          "id": "kurumi-pistol-gears",
+          "nombre": "Kurumi • Pistol Gears",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-3/main/08.webp",
+          "accent": "#D4A017",
+          "bg": "#0F0B02",
+          "texto": "#F3E4BE"
+        },
+        {
+          "id": "kurumi-intense",
+          "nombre": "Kurumi • Intense Gaze",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-3/main/06.webp",
+          "accent": "#C41E3A",
+          "bg": "#0E0204",
+          "texto": "#EEC0C8"
+        },
+        {
+          "id": "kurumi-shattered",
+          "nombre": "Kurumi • Shattered",
+          "cover": "https://raw.githubusercontent.com/Susejing/Susejing-Themes-Kurumi-3/main/04.webp",
+          "accent": "#B91C1C",
+          "bg": "#0D0202",
+          "texto": "#EBBFBF"
+        }
+      ]
+    }
+  ]
+}

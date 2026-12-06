@@ -7,7 +7,7 @@
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
-const VERSION = "1.0.1";
+const VERSION = "1.0.2";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -329,6 +329,16 @@ async function cargarCatalogo(forzar) {
   if (!forzar && cache && cache.t && (Date.now() - cache.t) < CAT_TTL && Array.isArray(cache.packs)) {
     return cache.packs;
   }
+  // VÍA RÁPIDA: un solo fetch del catálogo consolidado (antes eran 21
+  // fetches en paralelo y el «await» dentro de setTab superaba el
+  // presupuesto de Kino: la pestaña Packs quedaba muerta).
+  try {
+    var consolidado = await fetchJson(RAW_BASE + "Susejing/Susejing-Gallery/main/pack-catalog.json", 8000);
+    if (consolidado && Array.isArray(consolidado.packs) && consolidado.packs.length) {
+      try { await kino.storage.set(CAT_KEY, JSON.stringify({ t: Date.now(), packs: consolidado.packs })); } catch (_) { }
+      return consolidado.packs;
+    }
+  } catch (_) { /* cae al plano lento de abajo */ }
   var resultados = await Promise.all(THEME_PACKS.map(function (p) { return fetchPack(p); }));
   // Un pack que falló no tumba la tienda: entra sin portadas y el
   // botón Refrescar lo reintenta.
