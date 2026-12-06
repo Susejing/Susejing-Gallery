@@ -1,10 +1,10 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "0.9.7",
+  "version": "1.0.0",
   "apiVersion": 20,
   "entry": "plugin.js",
-  "description": "Galeria multi-fuente Safe/18+ (Safebooru, Konachan, Wallhaven...) + packs de temas Susejing.",
+  "description": "Galería multi-fuente y TIENDA de temas Susejing: portadas reales de cada tema, vista de pack con flechas y paleta, y aplicación directa.",
   "descriptionEn": "Multi-source Safe/18+ gallery (Safebooru, Konachan, Wallhaven...) + Susejing theme packs.",
   "hosts": [
     "safebooru.org",

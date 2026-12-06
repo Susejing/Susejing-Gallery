@@ -1,6 +1,16 @@
-// Susejing Gallery v0.9.7
-// Galeria multi-fuente Safe/18+ + Packs de temas Susejing
+// Susejing Gallery 1.0.0 «La tienda de temas»
+// Galeria multi-fuente Safe/18+ + TIENDA de packs: portada real de cada
+// tema (el fondo webp del pack, leído del manifiesto en GitHub), vista
+// de pack con flechitas siguiente/atrás por tema, paleta de colores del
+// tema y accesos directos a Aplicar tema / Instalar pack.
+//
+// v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
+
+const VERSION = "1.0.0";
+const RAW_BASE = "https://raw.githubusercontent.com/";
+const CAT_KEY = "packCatalog";
+const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
 
 const SOURCES = {
   safe: [
@@ -258,6 +268,82 @@ async function saveList(key, list, max) {
   return trimmed;
 }
 
+// ---------- LA TIENDA: catálogo real de los packs ----------
+
+// Lee el manifiesto de un pack en GitHub y lo convierte en tarjetas de
+// tienda: cada tema con su PORTADA real (el fondo webp del pack) y su
+// color de acento. El catálogo completo se guarda en el almacén con
+// TTL de 6 horas: la tienda nace llena y solo se refresca de vez en
+// cuando (o con el botón Refrescar).
+async function fetchJson(url, ms) {
+  try {
+    var res = await kino.fetch(url, {
+      headers: { "User-Agent": "SusejingGallery/" + VERSION + " (Kino)", Accept: "application/json" },
+    });
+    if (!res || !res.ok) return null;
+    var text = await res.text();
+    if (!text) return null;
+    return JSON.parse(text);
+  } catch (_) { return null; }
+}
+
+function temasDeManifest(repo, man) {
+  var out = [];
+  var lista = Array.isArray(man && man.appThemes) ? man.appThemes : [];
+  for (var i = 0; i < lista.length; i++) {
+    var t = lista[i] || {};
+    var asset = (Array.isArray(t.assets) && t.assets[0]) || null;
+    var nombre = (t.name && (t.name.es || t.name.en)) || t.id || ("Tema " + (i + 1));
+    out.push({
+      id: t.id || ("t" + i),
+      nombre: nombre,
+      cover: asset && asset.path ? RAW_BASE + repo + "/main/" + asset.path : null,
+      accent: (t.colors && t.colors.accent) || null,
+      bg: (t.colors && t.colors.background) || null,
+      texto: (t.colors && t.colors.textPrimary) || null,
+    });
+  }
+  return out;
+}
+
+async function fetchPack(pack) {
+  var man = await fetchJson(RAW_BASE + pack.repo + "/main/kino-plugin.json", 8000);
+  return {
+    repo: pack.repo,
+    id: pack.id,
+    name: (man && man.name) || pack.name,
+    count: man && Array.isArray(man.appThemes) ? man.appThemes.length : pack.count,
+    blurb: pack.blurb,
+    hasScreen: pack.hasScreen !== false && !!(man && man.screen),
+    accent: (man && man.color) || null,
+    themes: temasDeManifest(pack.repo, man),
+  };
+}
+
+async function cargarCatalogo(forzar) {
+  var cache = null;
+  try {
+    var raw = await kino.storage.get(CAT_KEY);
+    if (raw) cache = typeof raw === "string" ? JSON.parse(raw) : raw;
+  } catch (_) { cache = null; }
+  if (!forzar && cache && cache.t && (Date.now() - cache.t) < CAT_TTL && Array.isArray(cache.packs)) {
+    return cache.packs;
+  }
+  var resultados = await Promise.all(THEME_PACKS.map(function (p) { return fetchPack(p); }));
+  // Un pack que falló no tumba la tienda: entra sin portadas y el
+  // botón Refrescar lo reintenta.
+  var packs = resultados.map(function (r, i) {
+    return r || { repo: THEME_PACKS[i].repo, id: THEME_PACKS[i].id, name: THEME_PACKS[i].name, count: THEME_PACKS[i].count, blurb: THEME_PACKS[i].blurb, hasScreen: THEME_PACKS[i].hasScreen !== false, accent: null, themes: [] };
+  });
+  try { await kino.storage.set(CAT_KEY, JSON.stringify({ t: Date.now(), packs: packs })); } catch (_) { /* sin almacén */ }
+  return packs;
+}
+
+function packDeCatalogo(catalogo, packId) {
+  for (var i = 0; i < catalogo.length; i++) if (catalogo[i].id === packId) return catalogo[i];
+  return null;
+}
+
 function isFav(favs, post) {
   if (!post || !Array.isArray(favs)) return false;
   var key = postKey(post);
@@ -278,11 +364,27 @@ function navBar(isEs, tab) {
   };
 }
 
-function themePackCards(isEs) {
-  return THEME_PACKS.map(function (pack) {
-    var kids = [
-      { type: "Text", text: pack.name, style: "h3" },
-      { type: "Text", text: pack.count + (isEs ? " temas · " : " themes · ") + pack.blurb, style: "caption", color: "muted" },
+function themePackCards(catalogo, isEs) {
+  var packs = Array.isArray(catalogo) && catalogo.length ? catalogo : THEME_PACKS.map(function (p) {
+    return { repo: p.repo, id: p.id, name: p.name, count: p.count, blurb: p.blurb, hasScreen: p.hasScreen, themes: [] };
+  });
+  return packs.map(function (pack) {
+    var portada = null;
+    for (var i = 0; i < (pack.themes || []).length; i++) {
+      if (pack.themes[i] && pack.themes[i].cover) { portada = pack.themes[i].cover; break; }
+    }
+    var kids = [];
+    if (portada) {
+      kids.push({
+        type: "Image", url: portada, aspect: "16:9", fit: "cover",
+        key: "cover_" + pack.id,
+        onTap: { event: "openPack", arg: pack.id },
+      });
+    }
+    kids.push({ type: "Text", text: pack.name, style: "h3" });
+    kids.push({ type: "Text", text: pack.count + (isEs ? " temas · " : " themes · ") + pack.blurb, style: "caption", color: "muted" });
+    if (!portada) kids.push({ type: "Text", text: isEs ? "Sin portada ahora mismo · toca Refrescar catálogo" : "No cover right now · tap Refresh catalog", style: "caption", color: "muted" });
+    var btns = [
       {
         type: "ElevatedButton",
         key: "install_" + pack.id,
@@ -292,23 +394,89 @@ function themePackCards(isEs) {
       },
     ];
     if (pack.hasScreen) {
-      kids.push({
+      btns.push({
         type: "ElevatedButton",
         key: "open_" + pack.id,
         labelText: isEs ? "Abrir y aplicar" : "Open and apply",
         labelTextEn: "Open and apply",
         onPressed: { go: { plugin: { repo: pack.repo } } },
       });
+      btns.push({
+        type: "OutlinedButton",
+        key: "ver_" + pack.id,
+        labelText: isEs ? "Ver temas" : "View themes",
+        labelTextEn: "View themes",
+        onPressed: { event: "openPack", arg: pack.id },
+      });
     } else {
-      kids.push({
-        type: "Text",
-        text: isEs ? "Tras instalar: Ajustes > Apariencia" : "After install: Settings > Appearance",
-        style: "caption",
-        color: "muted",
+      btns.push({ type: "Text", text: isEs ? "Tras instalar: Ajustes > Apariencia" : "After install: Settings > Appearance", style: "caption", color: "muted" });
+    }
+    kids.push({ type: "Row", gap: 8, children: btns });
+    return {
+      type: "Card", key: "pack_" + pack.id,
+      onTap: { event: "openPack", arg: pack.id },
+      children: [{ type: "Column", padding: 14, gap: 8, children: kids }],
+    };
+  });
+}
+
+// La ventanita de muestra: la portada REAL del tema en vertical, su
+// paleta de colores, flechitas anterior/siguiente y el contador —
+// con Aplicar tema e Instalar pack al alcance del pulgar.
+function packDetalleView(pack, idx, isEs) {
+  var temas = pack.themes || [];
+  if (!temas.length) {
+    return {
+      type: "Scaffold",
+      appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: pack.name,
+        leading: { type: "IconButton", icon: "arrow_back", labelText: isEs ? "Volver" : "Back", onPressed: "closePack" } },
+      body: { type: "SingleChildScrollView", children: [{ type: "Column", padding: 16, gap: 12, children: [
+        { type: "Text", text: isEs ? "No pude leer el catálogo de este pack ahora mismo." : "Could not read this pack's catalog right now.", style: "body", color: "muted" },
+        { type: "ElevatedButton", labelText: isEs ? "Reintentar" : "Retry", labelTextEn: "Retry", onPressed: "recatalog" },
+        { type: "OutlinedButton", labelText: isEs ? "Volver" : "Back", labelTextEn: "Back", onPressed: "closePack" },
+      ] }] },
+    };
+  }
+  if (idx >= temas.length) idx = 0;
+  var t = temas[idx];
+  var pos = (idx + 1) + " / " + temas.length;
+  var kids = [
+    { type: "Image", url: t.cover, aspect: "9:16", fit: "cover", key: "themeCover" },
+    { type: "Text", text: t.nombre, style: "h3" },
+    { type: "Text", text: pack.name + " · " + pos, style: "caption", color: "muted" },
+  ];
+  // La paleta del tema: chips de color reales sacados del manifiesto.
+  var chips = [];
+  var cols = [["accent", t.accent], ["fondo", t.bg], ["texto", t.texto]];
+  for (var c = 0; c < cols.length; c++) {
+    if (cols[c][1]) {
+      chips.push({
+        type: "OutlinedButton", key: "chip_" + c,
+        labelText: cols[c][0] + " " + cols[c][1],
+        labelTextEn: cols[c][0] + " " + cols[c][1],
+        onPressed: { go: { url: "https://github.com/" + pack.repo } },
       });
     }
-    return { type: "Card", key: "pack_" + pack.id, children: [{ type: "Column", padding: 14, gap: 8, children: kids }] };
-  });
+  }
+  if (chips.length) kids.push({ type: "Row", gap: 6, children: chips });
+  // LA FLECHERA: anterior / contador / siguiente (y también con swipe).
+  kids.push({ type: "Row", gap: 8, children: [
+    { type: "OutlinedButton", key: "prevT", labelText: isEs ? "← Anterior" : "← Prev", labelTextEn: "← Prev", onPressed: "themePrev" },
+    { type: "OutlinedButton", key: "nextT", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: "themeNext" },
+  ] });
+  kids.push({ type: "ElevatedButton", labelText: isEs ? "Aplicar tema" : "Apply theme", labelTextEn: "Apply theme", onPressed: { go: { plugin: { repo: pack.repo } } } });
+  kids.push({ type: "OutlinedButton", labelText: isEs ? "Instalar pack" : "Install pack", labelTextEn: "Install pack", onPressed: { go: { installPlugin: { repo: pack.repo } } } });
+  kids.push({ type: "OutlinedButton", labelText: isEs ? "Volver a la tienda" : "Back to store", labelTextEn: "Back to store", onPressed: "closePack" });
+  return {
+    type: "Scaffold",
+    appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: pos,
+      leading: { type: "IconButton", icon: "arrow_back", labelText: isEs ? "Volver" : "Back", onPressed: "closePack" } },
+    body: { type: "SingleChildScrollView", children: [{
+      type: "Column", padding: 14, gap: 10,
+      onSwipeLeft: { event: "themeNext" }, onSwipeRight: { event: "themePrev" },
+      children: kids,
+    }] },
+  };
 }
 
 function postGrid(posts, isEs) {
@@ -376,7 +544,11 @@ export async function screen({ state, lang }) {
     }
     var detailKids = [
       { type: "Image", url: p.sample || p.file || p.preview, aspect: "3:4", fit: "contain", key: "shareImg" },
-      { type: "Text", text: posTxt, style: "caption", color: "muted" },
+      { type: "Row", gap: 8, children: [
+        { type: "OutlinedButton", key: "prevBtn", labelText: isEs ? "← Anterior" : "← Prev", labelTextEn: "← Prev", onPressed: "prevImg" },
+        { type: "Text", text: posTxt, style: "caption", color: "muted" },
+        { type: "OutlinedButton", key: "nextBtn", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: "nextImg" },
+      ] },
       { type: "Text", text: (p.width && p.height) ? (p.width + "x" + p.height) : source.name, style: "caption", color: "muted" },
       { type: "Text", text: String(p.tags || "").slice(0, 300), style: "caption" }
     ].concat(tagBtns);
@@ -398,19 +570,40 @@ export async function screen({ state, lang }) {
 
   var body = [];
 
+  // LA VENTANITA DE MUESTRA: vista de un pack con sus temas y flechitas.
+  if (state.view === "pack" && state.packView) {
+    var catalogoP = Array.isArray(state.packCatalog) ? state.packCatalog : [];
+    var packV = packDeCatalogo(catalogoP, state.packView.packId);
+    if (packV) {
+      return packDetalleView(packV, state.packView.idx || 0, isEs);
+    }
+  }
+
 
 
   if (tab === "packs") {
-    body.push({ type: "Text", text: isEs ? "Packs de temas Susejing" : "Susejing theme packs", style: "title" });
+    body.push({ type: "Text", text: isEs ? "Tienda de temas Susejing" : "Susejing theme store", style: "title" });
     body.push({
       type: "Text",
       text: isEs
-        ? "Instalar abre la hoja de Kino. Abrir y aplicar entra al pack para Aplicar tema."
-        : "Install opens Kino sheet. Open and apply goes to the pack to Apply theme.",
+        ? "Portadas reales de cada tema. Toca un pack para ver sus temas con flechitas, y aplica el que te guste."
+        : "Real covers for every theme. Tap a pack to browse its themes with arrows, then apply the one you like.",
       style: "body",
       color: "muted",
     });
-    body = body.concat(themePackCards(isEs));
+    body.push({
+      type: "OutlinedButton",
+      key: "recatalogBtn",
+      labelText: isEs ? "Refrescar catálogo" : "Refresh catalog",
+      labelTextEn: "Refresh catalog",
+      onPressed: "recatalog",
+    });
+    var cargando = state.catalogLoading === true;
+    if (cargando) {
+      body.push({ type: "CircularProgressIndicator" });
+      body.push({ type: "Text", text: isEs ? "Leyendo el catálogo de los packs..." : "Reading pack catalogs...", style: "body", color: "muted" });
+    }
+    body = body.concat(themePackCards(state.packCatalog, isEs));
   } else if (tab === "favorites") {
     body.push({ type: "Text", text: isEs ? "Favoritos" : "Favorites", style: "title" });
     body = body.concat(postGrid(favs, isEs));
@@ -545,6 +738,8 @@ export async function screenEvent({ name, arg, value, state, lang }) {
     init.error = result.error;
     init.hasMore = result.hasMore;
     init.loading = false;
+    // La tienda nace con el catálogo (cacheado 6 h): portadas reales.
+    try { init.packCatalog = await cargarCatalogo(false); } catch (_) { init.packCatalog = null; }
     return { state: init };
   }
 
@@ -552,7 +747,14 @@ export async function screenEvent({ name, arg, value, state, lang }) {
     var t = String(arg || value || "browse").replace(/^nb_/, "");
     var MAPA = { browse: "browse", favorites: "favorites", fav: "favorites", history: "history", hist: "history", packs: "packs" };
     t = MAPA[t] || "browse";
-    return { state: Object.assign({}, state, { uiTab: t, view: null, detailPost: null }) };
+    var ns = Object.assign({}, state, { uiTab: t, view: null, detailPost: null, packView: null });
+    // Primera visita a Packs: traer el catálogo si aún no está.
+    if (t === "packs" && !Array.isArray(state.packCatalog)) {
+      ns.catalogLoading = true;
+      try { ns.packCatalog = await cargarCatalogo(false); } catch (_) { ns.packCatalog = null; }
+      ns.catalogLoading = false;
+    }
+    return { state: ns };
   }
 
   if (name === "changeSection") {
@@ -656,6 +858,38 @@ export async function screenEvent({ name, arg, value, state, lang }) {
 
   if (name === "closeDetail") {
     return { state: Object.assign({}, state, { view: null, detailPost: null }) };
+  }
+
+  // ---------- LA TIENDA: eventos de pack ----------
+
+  if (name === "openPack") {
+    var packId = String(arg || "");
+    var cat = Array.isArray(state.packCatalog) ? state.packCatalog : null;
+    if (!cat) {
+      try { cat = await cargarCatalogo(false); } catch (_) { cat = null; }
+    }
+    if (!cat || !packDeCatalogo(cat, packId)) return null;
+    return { state: Object.assign({}, state, { view: "pack", packView: { packId: packId, idx: 0 }, packCatalog: cat }) };
+  }
+
+  if (name === "closePack") {
+    return { state: Object.assign({}, state, { view: null, packView: null }) };
+  }
+
+  if (name === "themeNext" || name === "themePrev") {
+    if (!state.packView) return null;
+    var cat3 = Array.isArray(state.packCatalog) ? state.packCatalog : [];
+    var pk3 = packDeCatalogo(cat3, state.packView.packId);
+    if (!pk3 || !pk3.themes || !pk3.themes.length) return null;
+    var ix3 = state.packView.idx || 0;
+    ix3 = name === "themeNext" ? (ix3 + 1) % pk3.themes.length : (ix3 - 1 + pk3.themes.length) % pk3.themes.length;
+    return { state: Object.assign({}, state, { packView: { packId: pk3.id, idx: ix3 } }) };
+  }
+
+  if (name === "recatalog") {
+    var cat4 = null;
+    try { cat4 = await cargarCatalogo(true); } catch (_) { cat4 = null; }
+    return { state: Object.assign({}, state, { packCatalog: cat4, catalogLoading: false }), toast: isEs ? "Catálogo actualizado" : "Catalog updated" };
   }
 
   if (name === "toggleFav") {
