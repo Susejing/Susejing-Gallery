@@ -7,7 +7,7 @@
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
-const VERSION = "1.0.3";
+const VERSION = "1.0.4";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -728,14 +728,7 @@ export async function screenEvent({ name, arg, value, state, lang }) {
   if (name === "open") {
     var favs = await loadList(FAV_KEY);
     var hist = await loadList(HIST_KEY);
-    try {
-      var rawCat0 = await kino.storage.get(CAT_KEY);
-      if (rawCat0) {
-        var cc0 = typeof rawCat0 === "string" ? JSON.parse(rawCat0) : rawCat0;
-        if (cc0 && Array.isArray(cc0.packs) && cc0.packs.length) init.packCatalog = cc0.packs;
-      }
-    } catch (_) { /* sin caché */ }
-    var init = {
+var init = {
       uiTab: "browse",
       section: "safe",
       sourceId: "safebooru",
@@ -750,6 +743,13 @@ export async function screenEvent({ name, arg, value, state, lang }) {
       view: null,
       detailPost: null,
     };
+    try {
+      var rawCat0 = await kino.storage.get(CAT_KEY);
+      if (rawCat0) {
+        var cc0 = typeof rawCat0 === "string" ? JSON.parse(rawCat0) : rawCat0;
+        if (cc0 && Array.isArray(cc0.packs) && cc0.packs.length) init.packCatalog = cc0.packs;
+      }
+    } catch (_) { /* sin caché */ }
     var result = await fetchPosts(init);
     init.posts = result.posts;
     init.error = result.error;
@@ -766,19 +766,9 @@ export async function screenEvent({ name, arg, value, state, lang }) {
     var MAPA = { browse: "browse", favorites: "favorites", fav: "favorites", history: "history", hist: "history", packs: "packs" };
     t = MAPA[t] || "browse";
     var ns = Object.assign({}, state, { uiTab: t, view: null, detailPost: null, packView: null });
-    // Primera visita a Packs: SOLO caché local. Ni un fetch aquí:
-    // el «await» de red dentro de setTab supera el presupuesto del
-    // evento y Kino lo corta (la pestaña quedaba muerta). La carga
-    // con red va en «recatalog» (botón Refrescar catálogo).
-    if (t === "packs" && !Array.isArray(state.packCatalog)) {
-      try {
-        var rawCat = await kino.storage.get(CAT_KEY);
-        if (rawCat) {
-          var cc = typeof rawCat === "string" ? JSON.parse(rawCat) : rawCat;
-          if (cc && Array.isArray(cc.packs) && cc.packs.length) ns.packCatalog = cc.packs;
-        }
-      } catch (_) { /* sin caché */ }
-    }
+    // setTab es 100% SÍNCRONO: ni red ni storage. Kino corta cualquier
+    // evento que pague un await (le pasó hasta con storage local).
+    // La caché se lee en «open» y la red va en «recatalog».
     return { state: ns };
   }
 
