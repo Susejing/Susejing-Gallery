@@ -7,7 +7,7 @@
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
-const VERSION = "1.2.0";
+const VERSION = "1.2.1";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -721,7 +721,7 @@ async function screenInterna({ state, lang }) {
         });
       } else {
         body = body.concat(postGrid(posts, isEs));
-        if (conMas !== false && hasMore && posts.length > 0) {
+        if (hasMore && posts.length > 0) {
           body.push({
             type: "ElevatedButton",
             labelText: isEs ? "Cargar mas" : "Load more",
