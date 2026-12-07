@@ -7,7 +7,7 @@
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
-const VERSION = "1.0.7";
+const VERSION = "1.0.8";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -489,7 +489,7 @@ function packDetalleView(pack, idx, isEs) {
   };
 }
 
-function postGrid(posts, isEs) {
+function postGrid(posts, isEs, conMas) {
   if (!posts.length) {
     return [{ type: "Text", text: isEs ? "Sin resultados" : "No results", style: "body", color: "muted" }];
   }
@@ -608,6 +608,7 @@ export async function screen({ state, lang }) {
       labelTextEn: "Refresh catalog",
       onPressed: { event: "recatalog" },
     });
+    if (state.catalogMsg) body.push({ type: "Text", text: state.catalogMsg, style: "caption", color: "muted" });
     var cargando = state.catalogLoading === true;
     if (cargando) {
       body.push({ type: "CircularProgressIndicator" });
@@ -616,10 +617,10 @@ export async function screen({ state, lang }) {
     body = body.concat(themePackCards(state.packCatalog, isEs));
   } else if (tab === "favorites") {
     body.push({ type: "Text", text: isEs ? "Favoritos" : "Favorites", style: "title" });
-    body = body.concat(postGrid(favs, isEs));
+    body = body.concat(postGrid(favs, isEs, false));
   } else if (tab === "history") {
     body.push({ type: "Text", text: isEs ? "Historial" : "History", style: "title" });
-    body = body.concat(postGrid(history, isEs));
+    body = body.concat(postGrid(history, isEs, false));
   } else {
     body.push({
       type: "Row",
@@ -687,7 +688,7 @@ export async function screen({ state, lang }) {
         });
       } else {
         body = body.concat(postGrid(posts, isEs));
-        if (hasMore && posts.length > 0) {
+        if (conMas !== false && hasMore && posts.length > 0) {
           body.push({
             type: "ElevatedButton",
             labelText: isEs ? "Cargar mas" : "Load more",
@@ -900,7 +901,17 @@ var init = {
   if (name === "recatalog") {
     var cat4 = null;
     try { cat4 = await cargarCatalogo(true); } catch (_) { cat4 = null; }
-    return { state: Object.assign({}, state, { packCatalog: cat4, catalogLoading: false }), toast: isEs ? "Catálogo actualizado" : "Catalog updated" };
+    // Mensaje DENTRO del estado (el toast junto con state podía hacer
+    // que Kino ignorara el estado) y VERAZ: dice cuántos packs llegaron.
+    var msg4 = "";
+    if (Array.isArray(cat4) && cat4.length) {
+      var nTemas = 0;
+      for (var i4 = 0; i4 < cat4.length; i4++) nTemas += (cat4[i4].themes || []).length;
+      msg4 = isEs ? "Catálogo listo: " + cat4.length + " packs, " + nTemas + " temas con portada" : "Catalog ready: " + cat4.length + " packs, " + nTemas + " themes with covers";
+    } else {
+      msg4 = isEs ? "No se pudo leer el catálogo · revisa tu internet y reintenta" : "Could not read catalog · check your connection and retry";
+    }
+    return { state: Object.assign({}, state, { packCatalog: cat4, catalogLoading: false, catalogMsg: msg4 }) };
   }
 
   if (name === "toggleFav") {
