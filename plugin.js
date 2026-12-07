@@ -7,7 +7,7 @@
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
-const VERSION = "1.0.4";
+const VERSION = "1.0.5";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -743,6 +743,14 @@ var init = {
       view: null,
       detailPost: null,
     };
+    var result = await fetchPosts(init);
+    init.posts = result.posts;
+    init.error = result.error;
+    init.hasMore = result.hasMore;
+    init.loading = false;
+    // La caché del catálogo se lee DESPUÉS de las fuentes: nada puede
+    // esperar delante de la descarga del Inicio (la 1.0.4 la puso antes
+    // y las fuentes volvieron a quedar sin datos).
     try {
       var rawCat0 = await kino.storage.get(CAT_KEY);
       if (rawCat0) {
@@ -750,11 +758,6 @@ var init = {
         if (cc0 && Array.isArray(cc0.packs) && cc0.packs.length) init.packCatalog = cc0.packs;
       }
     } catch (_) { /* sin caché */ }
-    var result = await fetchPosts(init);
-    init.posts = result.posts;
-    init.error = result.error;
-    init.hasMore = result.hasMore;
-    init.loading = false;
     // OJO: el catálogo de la tienda NO se trae aquí — su lectura (21
     // manifiestos) retrasaba el «open» tanto que Kino cortaba y las
     // fuentes quedaban sin datos. Se trae al entrar a la pestaña Packs.
