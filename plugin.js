@@ -7,7 +7,7 @@
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
-const VERSION = "1.2.1";
+const VERSION = "1.3.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -943,10 +943,34 @@ var init = {
   }
 
   if (name === "recatalog") {
+    /* v1.3.0 «LA DESPENSA VENCIDA SIRVE»: el catálogo que el teléfono ya
+     * guardó alguna vez se sirve AL INSTANTE (aunque esté vencido) —
+     * portadas sin esperar la red, que era lo que el usuario pedía — y
+     * el refresco por red corre EN SEGUNDO PLANO para la próxima vez
+     * (cargarCatalogo ya lo guarda en storage al aterrizar). Si no hay
+     * caché, la ruta con red y mensaje veraz de la 1.0.9. */
+    var catVieja = null;
+    try {
+      var rawV = await kino.storage.get(CAT_KEY);
+      if (rawV) {
+        var cv = typeof rawV === "string" ? JSON.parse(rawV) : rawV;
+        if (cv && Array.isArray(cv.packs) && cv.packs.length) catVieja = cv;
+      }
+    } catch (_) { catVieja = null; }
+    if (catVieja) {
+      var nTemasV = 0;
+      for (var iv = 0; iv < catVieja.packs.length; iv++) nTemasV += (catVieja.packs[iv].themes || []).length;
+      var msgV = "";
+      if (nTemasV > 0) {
+        msgV = isEs ? "Portadas desde la memoria del teléfono (" + nTemasV + " temas) · actualizando en segundo plano" : "Covers from phone storage (" + nTemasV + " themes) · refreshing in background";
+      } else {
+        msgV = isEs ? "El catálogo guardado vino vacío · revisa tu internet y reintenta" : "The stored catalog came empty · check your connection and retry";
+      }
+      cargarCatalogo(true).then(function () { /* el fresco queda guardado para la próxima */ }).catch(function () { });
+      return { state: Object.assign({}, state, { packCatalog: catVieja.packs, catalogLoading: false, catalogMsg: msgV }) };
+    }
     var cat4 = null;
     try { cat4 = await cargarCatalogo(true); } catch (_) { cat4 = null; }
-    // Mensaje DENTRO del estado (el toast junto con state podía hacer
-    // que Kino ignorara el estado) y VERAZ: dice cuántos packs llegaron.
     var msg4 = "";
     if (Array.isArray(cat4) && cat4.length) {
       var nTemas = 0;

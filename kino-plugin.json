@@ -1,7 +1,7 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "apiVersion": 20,
   "entry": "plugin.js",
   "description": "Galería multi-fuente y TIENDA de temas Susejing: portadas reales de cada tema, vista de pack con flechas y paleta, y aplicación directa.",
