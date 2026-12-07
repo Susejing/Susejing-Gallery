@@ -7,7 +7,7 @@
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -514,7 +514,40 @@ function postGrid(posts, isEs, conMas) {
   }];
 }
 
-export async function screen({ state, lang }) {
+/* v1.2.0 «EL INSTRUMENTO»: si la pantalla revienta, Kino solo muestra
+ * su página genérica. Ahora screen() atrapa el error y pinta DENTRO de
+ * Gallery el mensaje y el origen exacto. */
+export async function screen(ev) {
+  try {
+    return await screenInterna(ev);
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    const pila = String((e && e.stack) || '').split('\n').slice(0, 3).join(' | ').slice(0, 220);
+    return {
+      type: "Scaffold",
+      appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: "Diagnóstico Gallery",
+        leading: { type: "IconButton", icon: "close", labelText: "Cerrar", onPressed: { close: true } } },
+      body: { type: "SingleChildScrollView", children: [{ type: "Column", padding: 16, gap: 10, children: [
+        { type: "Text", text: "Gallery no pudo pintar la pantalla", style: "title" },
+        { type: "Text", text: msg, style: "body" },
+        { type: "Text", text: pila || "(sin pila)", style: "caption", color: "muted" },
+        { type: "Text", text: "Manda esta captura al asistente.", style: "caption", color: "muted" },
+      ] }] },
+    };
+  }
+}
+async function screenInterna({ state, lang }) {
+  if (state && state.diagEvento) {
+    return { type: "Scaffold",
+      appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: "Diagnóstico Gallery",
+        leading: { type: "IconButton", icon: "close", labelText: "Cerrar", onPressed: { close: true } } },
+      body: { type: "SingleChildScrollView", children: [{ type: "Column", padding: 16, gap: 10, children: [
+        { type: "Text", text: "Un evento falló", style: "title" },
+        { type: "Text", text: String(state.diagEvento), style: "body" },
+        { type: "Text", text: "Manda esta captura al asistente.", style: "caption", color: "muted" },
+      ] }] } };
+  }
+
   var isEs = lang !== "en";
   state = state || {};
   var section = sectionOf(state);
@@ -722,7 +755,18 @@ export async function screen({ state, lang }) {
   };
 }
 
-export async function screenEvent({ name, arg, value, state, lang }) {
+/* v1.2.0: los eventos también atrapan: si «open» revienta, el estado
+ * lleva el diagnóstico y la pantalla lo pinta en vez de morir. */
+export async function screenEvent(ev) {
+  try {
+    return await screenEventoInterna(ev);
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    const base = (ev && ev.state) || {};
+    return { state: Object.assign({}, base, { diagEvento: msg, uiTab: base.uiTab || 'browse' }) };
+  }
+}
+async function screenEventoInterna({ name, arg, value, state, lang }) {
   var isEs = lang !== "en";
   state = state || {};
 
