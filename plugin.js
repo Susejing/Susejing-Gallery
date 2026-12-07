@@ -7,7 +7,7 @@
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
-const VERSION = "1.0.8";
+const VERSION = "1.0.9";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -907,7 +907,11 @@ var init = {
     if (Array.isArray(cat4) && cat4.length) {
       var nTemas = 0;
       for (var i4 = 0; i4 < cat4.length; i4++) nTemas += (cat4[i4].themes || []).length;
-      msg4 = isEs ? "Catálogo listo: " + cat4.length + " packs, " + nTemas + " temas con portada" : "Catalog ready: " + cat4.length + " packs, " + nTemas + " themes with covers";
+      if (nTemas > 0) {
+        msg4 = isEs ? "Catálogo listo: " + cat4.length + " packs, " + nTemas + " temas con portada" : "Catalog ready: " + cat4.length + " packs, " + nTemas + " themes with covers";
+      } else {
+        msg4 = isEs ? "No se pudo leer el catálogo · revisa tu internet y reintenta" : "Could not read catalog · check your connection and retry";
+      }
     } else {
       msg4 = isEs ? "No se pudo leer el catálogo · revisa tu internet y reintenta" : "Could not read catalog · check your connection and retry";
     }
