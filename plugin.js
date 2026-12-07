@@ -7,7 +7,7 @@
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 // Compact rebuild from proven 0.6.9 architecture
 
-const VERSION = "1.0.6";
+const VERSION = "1.0.7";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -439,11 +439,11 @@ function packDetalleView(pack, idx, isEs) {
     return {
       type: "Scaffold",
       appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: pack.name,
-        leading: { type: "IconButton", icon: "arrow_back", labelText: isEs ? "Volver" : "Back", onPressed: "closePack" } },
+        leading: { type: "IconButton", icon: "arrow_back", labelText: isEs ? "Volver" : "Back", onPressed: { event: "closePack" } } },
       body: { type: "SingleChildScrollView", children: [{ type: "Column", padding: 16, gap: 12, children: [
         { type: "Text", text: isEs ? "No pude leer el catálogo de este pack ahora mismo." : "Could not read this pack's catalog right now.", style: "body", color: "muted" },
-        { type: "ElevatedButton", labelText: isEs ? "Reintentar" : "Retry", labelTextEn: "Retry", onPressed: "recatalog" },
-        { type: "OutlinedButton", labelText: isEs ? "Volver" : "Back", labelTextEn: "Back", onPressed: "closePack" },
+        { type: "ElevatedButton", labelText: isEs ? "Reintentar" : "Retry", labelTextEn: "Retry", onPressed: { event: "recatalog" } },
+        { type: "OutlinedButton", labelText: isEs ? "Volver" : "Back", labelTextEn: "Back", onPressed: { event: "closePack" } },
       ] }] },
     };
   }
@@ -471,16 +471,16 @@ function packDetalleView(pack, idx, isEs) {
   if (chips.length) kids.push({ type: "Row", gap: 6, children: chips });
   // LA FLECHERA: anterior / contador / siguiente (y también con swipe).
   kids.push({ type: "Row", gap: 8, children: [
-    { type: "OutlinedButton", key: "prevT", labelText: isEs ? "← Anterior" : "← Prev", labelTextEn: "← Prev", onPressed: "themePrev" },
-    { type: "OutlinedButton", key: "nextT", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: "themeNext" },
+    { type: "OutlinedButton", key: "prevT", labelText: isEs ? "← Anterior" : "← Prev", labelTextEn: "← Prev", onPressed: { event: "themePrev" } },
+    { type: "OutlinedButton", key: "nextT", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: { event: "themeNext" } },
   ] });
   kids.push({ type: "ElevatedButton", labelText: isEs ? "Aplicar tema" : "Apply theme", labelTextEn: "Apply theme", onPressed: { go: { plugin: { repo: pack.repo } } } });
   kids.push({ type: "OutlinedButton", labelText: isEs ? "Instalar pack" : "Install pack", labelTextEn: "Install pack", onPressed: { go: { installPlugin: { repo: pack.repo } } } });
-  kids.push({ type: "OutlinedButton", labelText: isEs ? "Volver a la tienda" : "Back to store", labelTextEn: "Back to store", onPressed: "closePack" });
+  kids.push({ type: "OutlinedButton", labelText: isEs ? "Volver a la tienda" : "Back to store", labelTextEn: "Back to store", onPressed: { event: "closePack" } });
   return {
     type: "Scaffold",
     appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: pos,
-      leading: { type: "IconButton", icon: "arrow_back", labelText: isEs ? "Volver" : "Back", onPressed: "closePack" } },
+      leading: { type: "IconButton", icon: "arrow_back", labelText: isEs ? "Volver" : "Back", onPressed: { event: "closePack" } } },
     body: { type: "SingleChildScrollView", children: [{
       type: "Column", padding: 14, gap: 10,
       onSwipeLeft: { event: "themeNext" }, onSwipeRight: { event: "themePrev" },
@@ -555,21 +555,21 @@ export async function screen({ state, lang }) {
     var detailKids = [
       { type: "Image", url: p.sample || p.file || p.preview, aspect: "3:4", fit: "contain", key: "shareImg" },
       { type: "Row", gap: 8, children: [
-        { type: "OutlinedButton", key: "prevBtn", labelText: isEs ? "← Anterior" : "← Prev", labelTextEn: "← Prev", onPressed: "prevImg" },
+        { type: "OutlinedButton", key: "prevBtn", labelText: isEs ? "← Anterior" : "← Prev", labelTextEn: "← Prev", onPressed: { event: "prevImg" } },
         { type: "Text", text: posTxt, style: "caption", color: "muted" },
-        { type: "OutlinedButton", key: "nextBtn", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: "nextImg" },
+        { type: "OutlinedButton", key: "nextBtn", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: { event: "nextImg" } },
       ] },
       { type: "Text", text: (p.width && p.height) ? (p.width + "x" + p.height) : source.name, style: "caption", color: "muted" },
       { type: "Text", text: String(p.tags || "").slice(0, 300), style: "caption" }
     ].concat(tagBtns);
-    detailKids.push({ type: "ElevatedButton", labelText: fav ? (isEs ? "Quitar favorito" : "Unfavorite") : (isEs ? "Favorito" : "Favorite"), labelTextEn: fav ? "Unfavorite" : "Favorite", onPressed: "toggleFav" });
-    detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Guardar imagen" : "Save image", labelTextEn: "Save image", onPressed: "shareImg" });
+    detailKids.push({ type: "ElevatedButton", labelText: fav ? (isEs ? "Quitar favorito" : "Unfavorite") : (isEs ? "Favorito" : "Favorite"), labelTextEn: fav ? "Unfavorite" : "Favorite", onPressed: { event: "toggleFav" } });
+    detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Guardar imagen" : "Save image", labelTextEn: "Save image", onPressed: { event: "shareImg" } });
     detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Abrir imagen" : "Open image", labelTextEn: "Open image", onPressed: { go: { url: p.file || p.sample || p.preview } } });
-    detailKids.push({ type: "OutlinedButton", labelText: isEs ? "Volver" : "Back", labelTextEn: "Back", onPressed: "closeDetail" });
+    detailKids.push({ type: "OutlinedButton", labelText: isEs ? "Volver" : "Back", labelTextEn: "Back", onPressed: { event: "closeDetail" } });
     return {
       type: "Scaffold",
       appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: posTxt || "Susejing Gallery",
-        leading: { type: "IconButton", icon: "arrow_back", labelText: isEs ? "Volver" : "Back", onPressed: "closeDetail" } },
+        leading: { type: "IconButton", icon: "arrow_back", labelText: isEs ? "Volver" : "Back", onPressed: { event: "closeDetail" } } },
       bottomNavigationBar: navBar(isEs, tab),
       body: { type: "SingleChildScrollView", zoom: true, flex: 1, children: [{
         type: "Column", key: "detailCol", padding: 16, gap: 12,
@@ -602,11 +602,11 @@ export async function screen({ state, lang }) {
       color: "muted",
     });
     body.push({
-      type: "OutlinedButton",
+      type: "ElevatedButton",
       key: "recatalogBtn",
       labelText: isEs ? "Refrescar catálogo" : "Refresh catalog",
       labelTextEn: "Refresh catalog",
-      onPressed: "recatalog",
+      onPressed: { event: "recatalog" },
     });
     var cargando = state.catalogLoading === true;
     if (cargando) {
@@ -630,7 +630,7 @@ export async function screen({ state, lang }) {
           key: "sec_safe",
           variant: section === "safe" ? "primary" : "secondary",
           labelText: "Safe",
-          onPressed: "changeSection",
+          onPressed: { event: "changeSection" },
           arg: "safe",
         },
         {
@@ -638,7 +638,7 @@ export async function screen({ state, lang }) {
           key: "sec_nsfw",
           variant: section === "nsfw" ? "primary" : "secondary",
           labelText: "18+",
-          onPressed: "changeSection",
+          onPressed: { event: "changeSection" },
           arg: "nsfw",
         },
       ],
@@ -683,7 +683,7 @@ export async function screen({ state, lang }) {
           type: "ElevatedButton",
           labelText: isEs ? "Reintentar" : "Retry",
           labelTextEn: "Retry",
-          onPressed: "reload",
+          onPressed: { event: "reload" },
         });
       } else {
         body = body.concat(postGrid(posts, isEs));
@@ -692,7 +692,7 @@ export async function screen({ state, lang }) {
             type: "ElevatedButton",
             labelText: isEs ? "Cargar mas" : "Load more",
             labelTextEn: "Load more",
-            onPressed: "loadMore",
+            onPressed: { event: "loadMore" },
           });
         }
       }
