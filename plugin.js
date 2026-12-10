@@ -1,16 +1,35 @@
-// Susejing Gallery 1.0.0 «La tienda de temas»
+// Susejing Gallery 2.0.0 «LA TIENDA DE CREADORES»
 // Galeria multi-fuente Safe/18+ + TIENDA de packs: portada real de cada
 // tema (el fondo webp del pack, leído del manifiesto en GitHub), vista
 // de pack con flechitas siguiente/atrás por tema, paleta de colores del
 // tema y accesos directos a Aplicar tema / Instalar pack.
 //
+// v2.0.0: la tienda se organiza POR CREADOR (creators.json vivo en el
+// repo, con plan fijo de respaldo si la red falla) y cualquier imagen
+// se convierte en tema de Kino al toque con go.applyImageTheme
+// (apiVersion 33): botón «Usar como tema» en el detalle de imagen y en
+// la vista de cada tema de pack, con la paleta real del manifiesto.
+//
+// v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
-// Compact rebuild from proven 0.6.9 architecture
 
-const VERSION = "1.3.0";
+const VERSION = "2.0.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
+const CREAD_KEY = "creators";
+const CREAD_TTL = 6 * 3600 * 1000; // 6 horas de creadores frescos
+
+// EL PLANO FIJO: si creators.json no llega (sin internet, repo caído),
+// la tienda SE AGRUPA IGUAL con este respaldo. Mismos creadores, mismo
+// orden; la versión viva del repo solo añade o reordena por encima.
+const CREADORES_FIJOS = [
+  { id: "susejlegend", nombre: "SusejLegend", packs: ["Susejing/Susejing-Theme", "Susejing/Susejing-Themes", "Susejing/Susejing-Themes-BG", "Susejing/Susejing-Themes-DAL"] },
+  { id: "sakura", nombre: "Sakura no Uta", packs: ["Susejing/Susejing-Themes-Sakura", "Susejing/Susejing-Themes-Sakura-2"] },
+  { id: "zzz", nombre: "Zenless Zone Zero", packs: ["Susejing/Susejing-Themes-ZZZ", "Susejing/Susejing-Themes-ZZZ-2", "Susejing/Susejing-Themes-ZZZ-3", "Susejing/Susejing-Themes-ZZZ-4", "Susejing/Susejing-Themes-ZZZ-5"] },
+  { id: "nte", nombre: "NTE Clean", packs: ["Susejing/Susejing-Themes-NTE-Part1", "Susejing/Susejing-Themes-NTE-Part2", "Susejing/Susejing-Themes-NTE-Part3", "Susejing/Susejing-Themes-NTE-Part4", "Susejing/Susejing-Themes-NTE-Part5", "Susejing/Susejing-Themes-NTE-Part6", "Susejing/Susejing-Themes-NTE-Part7"] },
+  { id: "kurumi", nombre: "Kurumi", packs: ["Susejing/Susejing-Themes-Kurumi", "Susejing/Susejing-Themes-Kurumi-2", "Susejing/Susejing-Themes-Kurumi-3"] },
+];
 
 const SOURCES = {
   safe: [
@@ -354,6 +373,41 @@ function packDeCatalogo(catalogo, packId) {
   return null;
 }
 
+// EL CATÁLOGO VIVO DE CREADORES: creators.json en el repo de Gallery.
+// Editarlo allí reordena/añade secciones SIN actualizar el plugin. Si
+// no llega nada, cargarCreadores devuelve null y la tienda usa el plano
+// fijo de arriba.
+async function cargarCreadores(forzar) {
+  var cache = null;
+  try {
+    var raw = await kino.storage.get(CREAD_KEY);
+    if (raw) cache = typeof raw === "string" ? JSON.parse(raw) : raw;
+  } catch (_) { cache = null; }
+  if (!forzar && cache && cache.t && (Date.now() - cache.t) < CREAD_TTL && Array.isArray(cache.list) && cache.list.length) {
+    return cache.list;
+  }
+  try {
+    var vivo = await fetchJson(RAW_BASE + "Susejing/Susejing-Gallery/main/creators.json", 8000);
+    if (vivo && Array.isArray(vivo.creators) && vivo.creators.length) {
+      var list = vivo.creators.filter(function (c) { return c && c.id && c.nombre && Array.isArray(c.packs) && c.packs.length; });
+      if (list.length) {
+        try { await kino.storage.set(CREAD_KEY, JSON.stringify({ t: Date.now(), list: list })); } catch (_) { }
+        return list;
+      }
+    }
+  } catch (_) { /* cae al plano fijo */ }
+  return null;
+}
+
+function creadoresDeCache(raw) {
+  if (!raw) return null;
+  try {
+    var cv = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (cv && Array.isArray(cv.list) && cv.list.length) return cv.list;
+  } catch (_) { }
+  return null;
+}
+
 function isFav(favs, post) {
   if (!post || !Array.isArray(favs)) return false;
   var key = postKey(post);
@@ -369,15 +423,64 @@ function navBar(isEs, tab) {
       { key: "browse", icon: "image", label: isEs ? "Explorar" : "Browse", labelEn: "Browse" },
       { key: "favorites", icon: "bookmark", label: isEs ? "Favoritos" : "Saved", labelEn: "Saved" },
       { key: "history", icon: "schedule", label: isEs ? "Historial" : "History", labelEn: "History" },
-      { key: "packs", icon: "list", label: isEs ? "Packs" : "Packs", labelEn: "Packs" }
+      { key: "packs", icon: "list", label: isEs ? "Temas" : "Themes", labelEn: "Themes" }
     ]
   };
 }
 
-function themePackCards(catalogo, isEs) {
-  var packs = Array.isArray(catalogo) && catalogo.length ? catalogo : THEME_PACKS.map(function (p) {
+function catalogoBase(catalogo) {
+  return Array.isArray(catalogo) && catalogo.length ? catalogo : THEME_PACKS.map(function (p) {
     return { repo: p.repo, id: p.id, name: p.name, count: p.count, blurb: p.blurb, hasScreen: p.hasScreen, themes: [] };
   });
+}
+
+// v2.0.0 «UNA SECCIÓN POR CREADOR»: cabecera con la portada estrella,
+// nombre y conteo, y debajo sus packs. La lista viene de creators.json
+// (o del plano fijo); lo que no reclame nadie cae en «Otros creadores».
+function cabeceraCreador(cr, suyos, isEs) {
+  var nTemas = 0;
+  for (var i = 0; i < suyos.length; i++) nTemas += (suyos[i].themes || []).length;
+  var kids = [];
+  var portada = null;
+  for (var j = 0; j < suyos.length && !portada; j++) {
+    var ts = suyos[j].themes || [];
+    for (var k = 0; k < ts.length; k++) { if (ts[k] && ts[k].cover) { portada = ts[k].cover; break; } }
+  }
+  if (portada) kids.push({ type: "Image", url: portada, aspect: "16:9", fit: "cover", key: "creadImg_" + cr.id });
+  kids.push({ type: "Text", text: cr.nombre, style: "h3" });
+  kids.push({
+    type: "Text",
+    text: suyos.length + (suyos.length === 1 ? " pack · " : " packs · ") + nTemas + (isEs ? " temas" : " themes"),
+    style: "caption", color: "muted",
+  });
+  return [{ type: "Column", gap: 4, key: "creadHead_" + cr.id, children: kids }];
+}
+
+function seccionesCreadores(catalogo, creadores, isEs) {
+  var packs = catalogoBase(catalogo);
+  var lista = Array.isArray(creadores) && creadores.length ? creadores : CREADORES_FIJOS;
+  var usados = {};
+  var kids = [];
+  for (var c = 0; c < lista.length; c++) {
+    var cr = lista[c];
+    var suyos = [];
+    for (var i = 0; i < packs.length; i++) {
+      if ((cr.packs || []).indexOf(packs[i].repo) >= 0) { suyos.push(packs[i]); usados[packs[i].repo] = true; }
+    }
+    if (!suyos.length) continue;
+    kids = kids.concat(cabeceraCreador(cr, suyos, isEs));
+    kids = kids.concat(themePackCards(suyos, isEs));
+  }
+  var otros = packs.filter(function (p) { return !usados[p.repo]; });
+  if (otros.length) {
+    kids = kids.concat(cabeceraCreador({ id: "otros", nombre: isEs ? "Otros creadores" : "Other creators" }, otros, isEs));
+    kids = kids.concat(themePackCards(otros, isEs));
+  }
+  return kids;
+}
+
+function themePackCards(catalogo, isEs) {
+  var packs = catalogoBase(catalogo);
   return packs.map(function (pack) {
     var portada = null;
     for (var i = 0; i < (pack.themes || []).length; i++) {
@@ -474,6 +577,23 @@ function packDetalleView(pack, idx, isEs) {
     { type: "OutlinedButton", key: "prevT", labelText: isEs ? "← Anterior" : "← Prev", labelTextEn: "← Prev", onPressed: { event: "themePrev" } },
     { type: "OutlinedButton", key: "nextT", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: { event: "themeNext" } },
   ] });
+  // v2.0.0: el tema del pack convertido directo desde su portada, con
+  // la paleta REAL que ya venía en el manifiesto del pack.
+  if (t.cover) {
+    var colsTema = {};
+    if (t.accent) colsTema.accent = t.accent;
+    if (t.bg) colsTema.background = t.bg;
+    if (t.texto) colsTema.textPrimary = t.texto;
+    var payloadPack = { name: String(t.nombre || pack.name || "Tema").slice(0, 40), image: { url: t.cover }, fit: "cover", dim: 0.35 };
+    var hayColores = false;
+    for (var kCol in colsTema) { if (colsTema.hasOwnProperty(kCol)) { hayColores = true; break; } }
+    if (hayColores) payloadPack.colors = colsTema;
+    kids.push({
+      type: "ElevatedButton", key: "useThemePack",
+      labelText: isEs ? "Usar como tema" : "Use as theme", labelTextEn: "Use as theme",
+      onPressed: { go: { applyImageTheme: payloadPack } },
+    });
+  }
   kids.push({ type: "ElevatedButton", labelText: isEs ? "Aplicar tema" : "Apply theme", labelTextEn: "Apply theme", onPressed: { go: { plugin: { repo: pack.repo } } } });
   kids.push({ type: "OutlinedButton", labelText: isEs ? "Instalar pack" : "Install pack", labelTextEn: "Install pack", onPressed: { go: { installPlugin: { repo: pack.repo } } } });
   kids.push({ type: "OutlinedButton", labelText: isEs ? "Volver a la tienda" : "Back to store", labelTextEn: "Back to store", onPressed: { event: "closePack" } });
@@ -487,6 +607,24 @@ function packDetalleView(pack, idx, isEs) {
       children: kids,
     }] },
   };
+}
+
+// v2.0.0 «CONVIERTE LO QUE VES»: el payload de go.applyImageTheme para
+// una imagen cualquiera de la galería. Kino deriva la paleta de la
+// imagen; solo enviamos nombre corto, la URL (host aprobado del
+// manifiesto) y el ajuste de la foto. Devuelve null si no hay URL.
+function fuenteNombre(sourceId) {
+  var todas = SOURCES.safe.concat(SOURCES.nsfw);
+  for (var i = 0; i < todas.length; i++) if (todas[i].id === sourceId) return todas[i].name;
+  return "Galeria";
+}
+function goTemaDe(p) {
+  if (!p) return null;
+  var url = p.file || p.sample || p.preview;
+  if (!url || String(url).indexOf("https://") !== 0) return null;
+  var tag = String(p.tags || "").split(/\s+/).filter(Boolean)[0] || "";
+  var nombre = ("Galeria · " + (tag || fuenteNombre(p.sourceId))).slice(0, 40);
+  return { name: nombre, image: { url: url }, fit: "cover", dim: 0.35 };
 }
 
 function postGrid(posts, isEs, conMas) {
@@ -597,6 +735,15 @@ async function screenInterna({ state, lang }) {
     ].concat(tagBtns);
     detailKids.push({ type: "ElevatedButton", labelText: fav ? (isEs ? "Quitar favorito" : "Unfavorite") : (isEs ? "Favorito" : "Favorite"), labelTextEn: fav ? "Unfavorite" : "Favorite", onPressed: { event: "toggleFav" } });
     detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Guardar imagen" : "Save image", labelTextEn: "Save image", onPressed: { event: "shareImg" } });
+    // v2.0.0: la imagen que estás viendo, convertida en tema de Kino.
+    var payloadTema = goTemaDe(p);
+    if (payloadTema) {
+      detailKids.push({
+        type: "ElevatedButton", key: "useThemeImg",
+        labelText: isEs ? "Usar como tema" : "Use as theme", labelTextEn: "Use as theme",
+        onPressed: { go: { applyImageTheme: payloadTema } },
+      });
+    }
     detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Abrir imagen" : "Open image", labelTextEn: "Open image", onPressed: { go: { url: p.file || p.sample || p.preview } } });
     detailKids.push({ type: "OutlinedButton", labelText: isEs ? "Volver" : "Back", labelTextEn: "Back", onPressed: { event: "closeDetail" } });
     return {
@@ -629,8 +776,8 @@ async function screenInterna({ state, lang }) {
     body.push({
       type: "Text",
       text: isEs
-        ? "Portadas reales de cada tema. Toca un pack para ver sus temas con flechitas, y aplica el que te guste."
-        : "Real covers for every theme. Tap a pack to browse its themes with arrows, then apply the one you like.",
+        ? "Cada creador tiene su sección. Toca un pack para ver sus temas con flechitas, aplícalo, o convierte en tema cualquier imagen que veas por ahí con «Usar como tema»."
+        : "Every creator has their own section. Tap a pack to browse its themes with arrows, apply one, or turn any image you see into your theme with \"Use as theme\".",
       style: "body",
       color: "muted",
     });
@@ -647,7 +794,7 @@ async function screenInterna({ state, lang }) {
       body.push({ type: "CircularProgressIndicator" });
       body.push({ type: "Text", text: isEs ? "Leyendo el catálogo de los packs..." : "Reading pack catalogs...", style: "body", color: "muted" });
     }
-    body = body.concat(themePackCards(state.packCatalog, isEs));
+    body = body.concat(seccionesCreadores(state.packCatalog, state.creadores, isEs));
   } else if (tab === "favorites") {
     body.push({ type: "Text", text: isEs ? "Favoritos" : "Favorites", style: "title" });
     body = body.concat(postGrid(favs, isEs, false));
@@ -967,10 +1114,17 @@ var init = {
         msgV = isEs ? "El catálogo guardado vino vacío · revisa tu internet y reintenta" : "The stored catalog came empty · check your connection and retry";
       }
       cargarCatalogo(true).then(function () { /* el fresco queda guardado para la próxima */ }).catch(function () { });
-      return { state: Object.assign({}, state, { packCatalog: catVieja.packs, catalogLoading: false, catalogMsg: msgV }) };
+      // v2.0.0: los creadores se sirven de la memoria local al instante
+      // y se refrescan en segundo plano para la próxima.
+      var creadV = null;
+      try { creadV = creadoresDeCache(await kino.storage.get(CREAD_KEY)); } catch (_) { creadV = null; }
+      cargarCreadores(true).then(function () { }).catch(function () { });
+      return { state: Object.assign({}, state, { packCatalog: catVieja.packs, creadores: creadV, catalogLoading: false, catalogMsg: msgV }) };
     }
     var cat4 = null;
     try { cat4 = await cargarCatalogo(true); } catch (_) { cat4 = null; }
+    var cread4 = null;
+    try { cread4 = await cargarCreadores(true); } catch (_) { cread4 = null; }
     var msg4 = "";
     if (Array.isArray(cat4) && cat4.length) {
       var nTemas = 0;
@@ -983,7 +1137,7 @@ var init = {
     } else {
       msg4 = isEs ? "No se pudo leer el catálogo · revisa tu internet y reintenta" : "Could not read catalog · check your connection and retry";
     }
-    return { state: Object.assign({}, state, { packCatalog: cat4, catalogLoading: false, catalogMsg: msg4 }) };
+    return { state: Object.assign({}, state, { packCatalog: cat4, creadores: cread4, catalogLoading: false, catalogMsg: msg4 }) };
   }
 
   if (name === "toggleFav") {

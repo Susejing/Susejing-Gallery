@@ -1,11 +1,11 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "1.3.0",
-  "apiVersion": 20,
+  "version": "2.0.0",
+  "apiVersion": 33,
   "entry": "plugin.js",
-  "description": "Galería multi-fuente y TIENDA de temas Susejing: portadas reales de cada tema, vista de pack con flechas y paleta, y aplicación directa.",
-  "descriptionEn": "Multi-source Safe/18+ gallery (Safebooru, Konachan, Wallhaven...) + Susejing theme packs.",
+  "description": "La tienda de temas de Susejing: cada creador con su sección, portadas reales, y cualquier imagen se convierte en tu tema de Kino con un toque. Además galería multi-fuente Safe/18+ con favoritos e historial.",
+  "descriptionEn": "The Susejing theme store: one section per creator, real covers, and any image becomes your Kino theme with one tap. Plus a multi-source Safe/18+ gallery with favorites and history.",
   "hosts": [
     "safebooru.org",
     "konachan.net",
@@ -23,7 +23,13 @@
     "accounts.pixiv.net",
     "app-api.pixiv.net",
     "raw.githubusercontent.com",
-    "github.com"
+    "github.com",
+    "cdn.donmai.us",
+    "img3.gelbooru.com",
+    "w.wallhaven.cc",
+    "wimg.rule34.xxx",
+    "i.pximg.net",
+    "s3.anime-pictures.net"
   ],
   "capabilities": [
     "screen"
