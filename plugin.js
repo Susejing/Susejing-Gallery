@@ -10,11 +10,12 @@
 // (apiVersion 33): botón «Usar como tema» en el detalle de imagen y en
 // la vista de cada tema de pack, con la paleta real del manifiesto.
 //
+// v2.1.1: icono image→visibility (Explorar desaparecía de la barra), args dentro de la acción, tema usa muestra si la original no cabe en 10 MB, Cargar mas que no borra la parrilla.
 // v2.1.0: sección «Creadores» junto a 18+ en Explorar (atajo a la tienda).
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.1.0";
+const VERSION = "2.1.1";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -421,7 +422,7 @@ function navBar(isEs, tab) {
     value: tab,
     onChanged: { event: "setTab" },
     items: [
-      { key: "browse", icon: "image", label: isEs ? "Explorar" : "Browse", labelEn: "Browse" },
+      { key: "browse", icon: "visibility", label: isEs ? "Explorar" : "Browse", labelEn: "Browse" },
       { key: "favorites", icon: "bookmark", label: isEs ? "Favoritos" : "Saved", labelEn: "Saved" },
       { key: "history", icon: "schedule", label: isEs ? "Historial" : "History", labelEn: "History" },
       { key: "packs", icon: "list", label: isEs ? "Temas" : "Themes", labelEn: "Themes" }
@@ -623,6 +624,17 @@ function goTemaDe(p) {
   if (!p) return null;
   var url = p.file || p.sample || p.preview;
   if (!url || String(url).indexOf("https://") !== 0) return null;
+  // v2.1.1 «LA QUE CABE»: Kino solo descarga hasta 10 MB para un tema.
+  // Una original gigante (PNG de 5000 px, por ejemplo) revienta con
+  // «No se pudo usar esta imagen». Estimamos el peso (PNG ~3 B/px,
+  // JPEG/WebP ~0,8 B/px) y si no cabe nos vamos a la muestra (JPEG).
+  var w = Number(p.width) || 0, h = Number(p.height) || 0;
+  var esPng = /\.png(\?|$)/i.test(String(url));
+  var peso = w && h ? w * h * (esPng ? 3 : 0.8) : 0;
+  if (peso > 9000000) {
+    var muestra = p.sample;
+    if (muestra && String(muestra).indexOf("https://") === 0 && muestra !== url) url = muestra;
+  }
   var tag = String(p.tags || "").split(/\s+/).filter(Boolean)[0] || "";
   var nombre = ("Galeria · " + (tag || fuenteNombre(p.sourceId))).slice(0, 40);
   return { name: nombre, image: { url: url }, fit: "cover", dim: 0.35 };
@@ -812,27 +824,26 @@ async function screenInterna({ state, lang }) {
           key: "sec_safe",
           variant: section === "safe" ? "primary" : "secondary",
           labelText: "Safe",
-          onPressed: { event: "changeSection" },
-          arg: "safe",
+          onPressed: { event: "changeSection", arg: "safe" },
         },
         {
           type: "Button",
           key: "sec_nsfw",
           variant: section === "nsfw" ? "primary" : "secondary",
           labelText: "18+",
-          onPressed: { event: "changeSection" },
-          arg: "nsfw",
+          onPressed: { event: "changeSection", arg: "nsfw" },
         },
         {
           // v2.1.0 «EL ATAJITO»: la sección Creadores, junto a 18+,
           // salta directo a la tienda de temas (pestaña Temas).
+          // v2.1.1: el arg viaja DENTRO de la acción (Kino lo ignora si
+          // va al lado cuando la acción es un objeto) — por eso no navega.
           type: "Button",
           key: "sec_creadores",
           variant: "secondary",
           labelText: isEs ? "Creadores" : "Creators",
           labelTextEn: "Creators",
-          onPressed: { event: "setTab" },
-          arg: "packs",
+          onPressed: { event: "setTab", arg: "packs" },
         },
       ],
     });
@@ -880,6 +891,7 @@ async function screenInterna({ state, lang }) {
         });
       } else {
         body = body.concat(postGrid(posts, isEs));
+        if (state.masMsg) body.push({ type: "Text", text: state.masMsg, style: "caption", color: "muted" });
         if (hasMore && posts.length > 0) {
           body.push({
             type: "ElevatedButton",
@@ -1036,14 +1048,31 @@ var init = {
   }
 
   if (name === "loadMore") {
+    /* v2.1.1 «EL QUE NO BORRA»: si la página nueva falla, la parrilla
+     * se queda intacta y un aviso pequeño dice por qué (antes el error
+     * reemplazaba TODO el cuerpo y parecía que el botón rompía la app).
+     * Si llega, se deduplica contra lo que ya estaba (por si la fuente
+     * repite página) y solo se suman las de verdad nuevas. */
     var nextPage = (state.page || 0) + 1;
     var newState5 = Object.assign({}, state, { page: nextPage, loading: true });
     var res5 = await fetchPosts(newState5);
-    var merged = (state.posts || []).concat(res5.posts || []);
+    if (res5.error) {
+      return {
+        state: Object.assign({}, state, { page: nextPage, loading: false, error: null, masMsg: (isEs ? "No cargó la página " : "Could not load page ") + nextPage + " · " + res5.error }),
+        toast: isEs ? "No cargó la página nueva: " + res5.error : "Could not load next page: " + res5.error,
+        toastEn: "Could not load next page: " + res5.error,
+      };
+    }
+    var yaVistos = {};
+    var viejos = Array.isArray(state.posts) ? state.posts : [];
+    for (var iv5 = 0; iv5 < viejos.length; iv5++) yaVistos[postKey(viejos[iv5])] = true;
+    var nuevos5 = (res5.posts || []).filter(function (p) { return !yaVistos[postKey(p)]; });
+    var merged = viejos.concat(nuevos5);
     newState5.posts = merged;
-    newState5.error = res5.error;
+    newState5.error = null;
     newState5.hasMore = res5.hasMore;
     newState5.loading = false;
+    newState5.masMsg = null;
     return { state: newState5 };
   }
 
