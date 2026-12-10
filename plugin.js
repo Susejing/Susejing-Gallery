@@ -10,10 +10,11 @@
 // (apiVersion 33): botón «Usar como tema» en el detalle de imagen y en
 // la vista de cada tema de pack, con la paleta real del manifiesto.
 //
+// v2.1.0: sección «Creadores» junto a 18+ en Explorar (atajo a la tienda).
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.0.0";
+const VERSION = "2.1.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -821,6 +822,17 @@ async function screenInterna({ state, lang }) {
           labelText: "18+",
           onPressed: { event: "changeSection" },
           arg: "nsfw",
+        },
+        {
+          // v2.1.0 «EL ATAJITO»: la sección Creadores, junto a 18+,
+          // salta directo a la tienda de temas (pestaña Temas).
+          type: "Button",
+          key: "sec_creadores",
+          variant: "secondary",
+          labelText: isEs ? "Creadores" : "Creators",
+          labelTextEn: "Creators",
+          onPressed: { event: "setTab" },
+          arg: "packs",
         },
       ],
     });
