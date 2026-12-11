@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.7.0";
+const VERSION = "2.8.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -426,14 +426,7 @@ function filasColores(sel, isEs, ctx) {
   var kids = [];
   // v2.7.0 «LOS COMBOS LISTOS»: un toque pone Acento+Fondo+Texto a juego,
   // como pintan los packs de la tienda (ZZZ, NTE). Evento comboColores.
-  var COMBOS = [
-    ["Fuego", "#FF6E40", "#1E0E13", "#FFF59D"],
-    ["Eléctrico", "#2979FF", "#0A1622", "#E1F5FE"],
-    ["Sakura", "#FF4D94", "#150F1A", "#FFB3D9"],
-    ["Bosque", "#00E676", "#0B1410", "#7FFFE0"],
-    ["Uva", "#AA00FF", "#12082A", "#D0BCFF"],
-    ["Oro", "#FFEA00", "#171008", "#FFF8E1"],
-  ];
+  var COMBOS = COMBOS_LISTOS;
   kids.push({ type: "Text", text: isEs ? "Combos listos (un toque):" : "Ready combos (one tap):", style: "caption", color: "muted" });
   for (var fc = 0; fc < COMBOS.length; fc += 4) {
     var filaCx = [];
@@ -447,6 +440,9 @@ function filasColores(sel, isEs, ctx) {
       });
     }
     kids.push({ type: "Row", gap: 6, children: filaCx });
+  }
+  if (ctx === "img") {
+    kids.push({ type: "Button", key: "combo_deriva", labelText: isEs ? "De la imagen (Kino)" : "From image (Kino)", labelTextEn: "From image (Kino)", onPressed: { event: "comboColores", arg: JSON.stringify({ ctx: ctx, deriva: true }) } });
   }
   for (var r = 0; r < ROLES.length; r++) {
     var rol = ROLES[r][0], rolTxt = ROLES[r][1];
@@ -493,6 +489,25 @@ function coloresLimpios(sel) {
   var hay = false;
   for (var k in out) { if (out.hasOwnProperty(k)) { hay = true; break; } }
   return hay ? out : null;
+}
+
+// v2.8.0 «COLOR AÉREO»: los combos elegantes viven fuera de filasColores
+// para poder elegir uno sin tocar la pantalla, cuando la persona no eligió
+// colores. El mismo para la misma imagen (hash de la semilla).
+var COMBOS_LISTOS = [
+  ["Fuego", "#FF6E40", "#1E0E13", "#FFF59D"],
+  ["Eléctrico", "#2979FF", "#0A1622", "#E1F5FE"],
+  ["Sakura", "#FF4D94", "#150F1A", "#FFB3D9"],
+  ["Bosque", "#00E676", "#0B1410", "#7FFFE0"],
+  ["Uva", "#AA00FF", "#12082A", "#D0BCFF"],
+  ["Oro", "#FFEA00", "#171008", "#FFF8E1"],
+];
+function comboAuto(semilla) {
+  var s = String(semilla || "galeria");
+  var h = 0;
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  var c = COMBOS_LISTOS[h % COMBOS_LISTOS.length];
+  return { accent: c[1], background: c[2], textPrimary: c[3] };
 }
 
 // ---------- LA TIENDA: catálogo real de los packs ----------
@@ -963,8 +978,8 @@ function logosKids(isEs, activeTheme) {
   kids.push({
     type: "Text",
     text: isEs
-      ? "Un toque y Kino cambia el logo de arriba y pone los colores estándar de Kino (luego reactivas tu tema favorito con un toque). ¿No salen los botones? Cierra Kino del todo y ábrelo de nuevo, o búscalos en Ajustes \u25b8 Apariencia."
-      : "One tap and Kino swaps the top logo and sets Kino\'s standard colors (re-activate your favourite theme any time). Buttons missing? Close Kino fully and reopen, or look for them in Settings \u25b8 Appearance.",
+      ? "Un toque y Kino cambia el logo de arriba y pone los colores estándar de Kino (luego reactivas tu tema favorito con un toque). ¿No salen los botones? Cierra Kino del todo y ábrelo de nuevo. También los puedes activar desde tu perfil: toca el fantasma de arriba a la derecha \u25b8 Ajustes \u25b8 Apariencia."
+      : "One tap and Kino swaps the top logo and sets Kino\'s standard colors (re-activate your favourite theme any time). Buttons missing? Close Kino fully and reopen, You can also turn them on from your profile: tap the ghost at the top right, then Settings, then Appearance.",
     style: "caption",
     color: "muted",
   });
@@ -1113,8 +1128,14 @@ async function screenInterna({ state, lang, activeTheme }) {
     var payloadTema = goTemaDe(p);
     if (payloadTema) {
       var colImg = coloresLimpios(state.imgColores);
+      // v2.8.0 «COLOR AÉREO»: si no eligió nada, Gallery elige un combo
+      // elegante por su cuenta (el mismo para la misma imagen) en vez del
+      // verde apagado que Kino deriva de la foto. «De la imagen (Kino)»
+      // devuelve el mando a Kino.
       if (colImg) payloadTema.colors = colImg;
-      detailKids.push({ type: "Text", text: isEs ? "Colores del tema (opcional)" : "Theme colors (optional)", style: "caption", color: "muted" });
+      else if (!state.imgColores || !state.imgColores.deriva) payloadTema.colors = comboAuto(p.md5 || p.id || payloadTema.image.url);
+      detailKids.push({ type: "Text", text: isEs ? "Colores del tema" : "Theme colors", style: "caption", color: "muted" });
+      detailKids.push({ type: "Text", text: isEs ? "Si no eliges nada, Gallery elige un combo elegante (el mismo para la misma imagen). Toca «De la imagen (Kino)» para volver a dejar que Kino la derive." : "Pick nothing and Gallery picks an elegant combo (the same for the same image). Tap From image (Kino) to let Kino derive it again.", style: "caption", color: "muted" });
       detailKids.push({ type: "Text", text: isEs ? "El fondo de Kino va siempre oscuro: por eso el Fondo solo traje oscuros." : "Kino's background is always dark: that is why Fondo only has dark colors.", style: "caption", color: "muted" });
       detailKids = detailKids.concat(filasColores(state.imgColores, isEs, "img"));
       detailKids.push({
@@ -1634,6 +1655,13 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
     var esImgK = infoK.ctx === "img";
     if (!esImgK && String(infoK.ctx).indexOf("mis:") !== 0) return null;
     var hexOkK = function (h) { return h && /^#[0-9A-Fa-f]{6}$/.test(String(h)); };
+    // v2.8.0: «De la imagen (Kino)» borra la elección y marca deriva, para
+    // que el detalle no meta el combo automático y Kino vuelva a derivar.
+    if (infoK.deriva) {
+      var patchD = {};
+      patchD[esImgK ? "imgColores" : "editColores"] = { deriva: "1" };
+      return { state: patchD };
+    }
     var nextK = {};
     if (hexOkK(infoK.a)) nextK.accent = String(infoK.a).toUpperCase();
     if (hexOkK(infoK.f)) nextK.background = String(infoK.f).toUpperCase();

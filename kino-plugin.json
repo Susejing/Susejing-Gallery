@@ -1,7 +1,7 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "apiVersion": 33,
   "entry": "plugin.js",
   "description": "La tienda de temas de Susejing: cada creador con su sección, portadas reales, y cualquier imagen se convierte en tu tema de Kino con un toque. Además galería multi-fuente Safe/18+ con favoritos e historial.",
@@ -195,13 +195,31 @@
         "textPrimary": "#F5F5F5",
         "textSecondary": "#B3B3B3",
         "focus": "#FFFFFF",
-        "onFocus": "#000000"
+        "onFocus": "#000000",
+        "railPanel": "#0A0A0A",
+        "outline": "#3A3A3A",
+        "border": "#2E2E2E"
       },
       "background": {
         "type": "solid",
         "colors": [
           "#0E0E0E"
         ]
+      },
+      "shape": {
+        "cardRadius": 12,
+        "buttonRadius": 14,
+        "heroRadius": 16
+      },
+      "style": {
+        "gloss": 0.3
+      },
+      "layout": {
+        "hero": "framed",
+        "rail": "floating"
+      },
+      "adjustable": {
+        "background": true
       }
     },
     {
@@ -233,13 +251,31 @@
         "textPrimary": "#F5F5F5",
         "textSecondary": "#B3B3B3",
         "focus": "#FFFFFF",
-        "onFocus": "#000000"
+        "onFocus": "#000000",
+        "railPanel": "#0A0A0A",
+        "outline": "#3A3A3A",
+        "border": "#2E2E2E"
       },
       "background": {
         "type": "solid",
         "colors": [
           "#0E0E0E"
         ]
+      },
+      "shape": {
+        "cardRadius": 12,
+        "buttonRadius": 14,
+        "heroRadius": 16
+      },
+      "style": {
+        "gloss": 0.3
+      },
+      "layout": {
+        "hero": "framed",
+        "rail": "floating"
+      },
+      "adjustable": {
+        "background": true
       }
     },
     {
@@ -267,13 +303,31 @@
         "textPrimary": "#F5F5F5",
         "textSecondary": "#B3B3B3",
         "focus": "#FFFFFF",
-        "onFocus": "#000000"
+        "onFocus": "#000000",
+        "railPanel": "#0A0A0A",
+        "outline": "#3A3A3A",
+        "border": "#2E2E2E"
       },
       "background": {
         "type": "solid",
         "colors": [
           "#0E0E0E"
         ]
+      },
+      "shape": {
+        "cardRadius": 12,
+        "buttonRadius": 14,
+        "heroRadius": 16
+      },
+      "style": {
+        "gloss": 0.3
+      },
+      "layout": {
+        "hero": "framed",
+        "rail": "floating"
+      },
+      "adjustable": {
+        "background": true
       }
     },
     {
@@ -301,13 +355,31 @@
         "textPrimary": "#F5F5F5",
         "textSecondary": "#B3B3B3",
         "focus": "#FFFFFF",
-        "onFocus": "#000000"
+        "onFocus": "#000000",
+        "railPanel": "#0A0A0A",
+        "outline": "#3A3A3A",
+        "border": "#2E2E2E"
       },
       "background": {
         "type": "solid",
         "colors": [
           "#0E0E0E"
         ]
+      },
+      "shape": {
+        "cardRadius": 12,
+        "buttonRadius": 14,
+        "heroRadius": 16
+      },
+      "style": {
+        "gloss": 0.3
+      },
+      "layout": {
+        "hero": "framed",
+        "rail": "floating"
+      },
+      "adjustable": {
+        "background": true
       }
     },
     {
@@ -335,13 +407,31 @@
         "textPrimary": "#F5F5F5",
         "textSecondary": "#B3B3B3",
         "focus": "#FFFFFF",
-        "onFocus": "#000000"
+        "onFocus": "#000000",
+        "railPanel": "#0A0A0A",
+        "outline": "#3A3A3A",
+        "border": "#2E2E2E"
       },
       "background": {
         "type": "solid",
         "colors": [
           "#0E0E0E"
         ]
+      },
+      "shape": {
+        "cardRadius": 12,
+        "buttonRadius": 14,
+        "heroRadius": 16
+      },
+      "style": {
+        "gloss": 0.3
+      },
+      "layout": {
+        "hero": "framed",
+        "rail": "floating"
+      },
+      "adjustable": {
+        "background": true
       }
     },
     {
@@ -369,13 +459,31 @@
         "textPrimary": "#F5F5F5",
         "textSecondary": "#B3B3B3",
         "focus": "#FFFFFF",
-        "onFocus": "#000000"
+        "onFocus": "#000000",
+        "railPanel": "#0A0A0A",
+        "outline": "#3A3A3A",
+        "border": "#2E2E2E"
       },
       "background": {
         "type": "solid",
         "colors": [
           "#0E0E0E"
         ]
+      },
+      "shape": {
+        "cardRadius": 12,
+        "buttonRadius": 14,
+        "heroRadius": 16
+      },
+      "style": {
+        "gloss": 0.3
+      },
+      "layout": {
+        "hero": "framed",
+        "rail": "floating"
+      },
+      "adjustable": {
+        "background": true
       }
     },
     {
@@ -403,13 +511,31 @@
         "textPrimary": "#F5F5F5",
         "textSecondary": "#B3B3B3",
         "focus": "#FFFFFF",
-        "onFocus": "#000000"
+        "onFocus": "#000000",
+        "railPanel": "#0A0A0A",
+        "outline": "#3A3A3A",
+        "border": "#2E2E2E"
       },
       "background": {
         "type": "solid",
         "colors": [
           "#0E0E0E"
         ]
+      },
+      "shape": {
+        "cardRadius": 12,
+        "buttonRadius": 14,
+        "heroRadius": 16
+      },
+      "style": {
+        "gloss": 0.3
+      },
+      "layout": {
+        "hero": "framed",
+        "rail": "floating"
+      },
+      "adjustable": {
+        "background": true
       }
     },
     {
@@ -437,13 +563,31 @@
         "textPrimary": "#F5F5F5",
         "textSecondary": "#B3B3B3",
         "focus": "#FFFFFF",
-        "onFocus": "#000000"
+        "onFocus": "#000000",
+        "railPanel": "#0A0A0A",
+        "outline": "#3A3A3A",
+        "border": "#2E2E2E"
       },
       "background": {
         "type": "solid",
         "colors": [
           "#0E0E0E"
         ]
+      },
+      "shape": {
+        "cardRadius": 12,
+        "buttonRadius": 14,
+        "heroRadius": 16
+      },
+      "style": {
+        "gloss": 0.3
+      },
+      "layout": {
+        "hero": "framed",
+        "rail": "floating"
+      },
+      "adjustable": {
+        "background": true
       }
     }
   ]
