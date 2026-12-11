@@ -10,6 +10,13 @@
 // (apiVersion 33): botón «Usar como tema» en el detalle de imagen y en
 // la vista de cada tema de pack, con la paleta real del manifiesto.
 //
+// v2.3.0 «LOS COLORES TUYOS»: en la tienda «Usar como tema» vuelve a ser
+// solo aplicar (sin guardar en Mis temas, como la 2.1.1); los colores a
+// gusto llegan al detalle de imagen (chips de acento/fondo/texto ANTES de
+// aplicar) y a Mis temas (botón Colores: renombrar el tema y pintar sus
+// tres colores de una paleta, o dejarlos en «Ninguno» para que Kino
+// derive la paleta de la imagen). El logo «Kino TV» de la barra es de la
+// app Kino: ningún plugin puede cambiarlo hoy.
 // v2.2.0 «EL PARCHE CHICO»: posts/favoritos/historial/catálogo/creadores viven
 // en storage y la pantalla los lee; los parches de estado viajan en bytes
 // (tope de Kino: 64 KB — por eso «Cargar mas» y abrir imágenes de fuentes
@@ -22,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.2.0";
+const VERSION = "2.3.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -31,6 +38,15 @@ const CREAD_TTL = 6 * 3600 * 1000; // 6 horas de creadores frescos
 const POSTS_KEY = "posts:v1"; // la parrilla vive en storage, NUNCA en el parche
 const MIS_KEY = "misTemas"; // los temas que cada persona crea con «Usar como tema»
 const MAX_MIS = 60;
+
+// v2.3.0 «LOS COLORES TUYOS»: paleta fija para pintar cada rol del tema
+// a gusto (Acento / Fondo / Texto). Ninguno elegido → Kino deriva la
+// paleta de la imagen, como siempre.
+const PALETA = [
+  ["Rojo", "#FF5252"], ["Rosa", "#FF80AB"], ["Morado", "#B388FF"], ["Azul", "#8EC5FF"], ["Cian", "#84FFFF"],
+  ["Verde", "#69F0AE"], ["Ámbar", "#FFD740"], ["Naranja", "#FFAB40"], ["Blanco", "#FFFFFF"], ["Negro", "#212121"],
+];
+const ROLES = [["accent", "Acento"], ["background", "Fondo"], ["textPrimary", "Texto"]];
 
 // EL PLANO FIJO: si creators.json no llega (sin internet, repo caído),
 // la tienda SE AGRUPA IGUAL con este respaldo. Mismos creadores, mismo
@@ -333,6 +349,15 @@ async function quitarTemaDe(id) {
   return saveList(MIS_KEY, mis, MAX_MIS);
 }
 
+// v2.3.0: editar UN tema de Mis temas (nombre y/o colores).
+async function updateTema(id, cambios) {
+  var mis = await loadList(MIS_KEY);
+  for (var i = 0; i < mis.length; i++) {
+    if (mis[i].id === id) { mis[i] = Object.assign({}, mis[i], cambios); break; }
+  }
+  return saveList(MIS_KEY, mis, MAX_MIS);
+}
+
 // v2.2.0: el catálogo de la tienda LEÍDO de storage (la despensa sirve
 // aunque esté vencida — nada de red aquí). Devuelve packs[] o null.
 async function catalogoLocal() {
@@ -343,6 +368,53 @@ async function catalogoLocal() {
     if (cv && Array.isArray(cv.packs) && cv.packs.length) return cv.packs;
   } catch (_) { }
   return null;
+}
+
+// v2.3.0 «LOS COLORES TUYOS»: filas de botones de color para elegir el
+// Acento / Fondo / Texto de un tema desde la PALETA. Un toque elige, otro
+// toque igual lo quita (Ninguno → Kino deriva la paleta de la imagen).
+// sel = {accent?, background?, textPrimary?}; ctx = "img" o "mis:<id>".
+function filasColores(sel, isEs, ctx) {
+  sel = sel || {};
+  var kids = [];
+  for (var r = 0; r < ROLES.length; r++) {
+    var rol = ROLES[r][0], rolTxt = ROLES[r][1];
+    kids.push({ type: "Text", text: rolTxt + (sel[rol] ? ": " + nombreDeColor(sel[rol]) : (isEs ? ": none" : ": ninguno")), style: "caption", color: "muted" });
+    for (var f = 0; f < PALETA.length; f += 5) {
+      var fila = [];
+      for (var b = f; b < Math.min(f + 5, PALETA.length); b++) {
+        var hex = PALETA[b][1];
+        var activo = sel[rol] === hex;
+        fila.push({
+          type: "Button",
+          key: "col_" + rol + "_" + b,
+          variant: activo ? "primary" : "secondary",
+          labelText: PALETA[b][0],
+          labelTextEn: PALETA[b][0],
+          onPressed: { event: "colorTema", arg: JSON.stringify({ rol: rol, hex: activo ? null : hex, ctx: ctx }) },
+        });
+      }
+      kids.push({ type: "Row", gap: 6, children: fila });
+    }
+  }
+  return kids;
+}
+function nombreDeColor(hex) {
+  for (var i = 0; i < PALETA.length; i++) if (PALETA[i][1] === hex) return PALETA[i][0];
+  return hex;
+}
+// Recorta la selección a roles válidos con hex #RRGGBB (o null).
+function coloresLimpios(sel) {
+  var out = {};
+  if (!sel) return null;
+  for (var r = 0; r < ROLES.length; r++) {
+    var rol = ROLES[r][0];
+    var hex = sel[rol];
+    if (hex && /^#[0-9A-Fa-f]{6}$/.test(String(hex))) out[rol] = String(hex).toUpperCase();
+  }
+  var hay = false;
+  for (var k in out) { if (out.hasOwnProperty(k)) { hay = true; break; } }
+  return hay ? out : null;
 }
 
 // ---------- LA TIENDA: catálogo real de los packs ----------
@@ -659,7 +731,11 @@ function packDetalleView(pack, idx, isEs, state) {
     kids.push({
       type: "ElevatedButton", key: "useThemePack",
       labelText: isEs ? "Usar como tema" : "Use as theme", labelTextEn: "Use as theme",
-      onPressed: { event: "usarTema", arg: JSON.stringify({ tipo: "pack", payload: payloadPack, packId: pack.id, packNombre: pack.name }) },
+      // v2.3.0: en la TIENDA el botón vuelve a SOLO APLICAR (como la
+      // 2.1.1): sin registro en Mis temas. Los colores elegidos con los
+      // chips viajan en el payload; guardar en Mis temas pasa por crear
+      // el tema desde una imagen.
+      onPressed: { go: { applyImageTheme: payloadPack } },
     });
   }
   kids.push({ type: "ElevatedButton", labelText: isEs ? "Aplicar tema" : "Apply theme", labelTextEn: "Apply theme", onPressed: { go: { plugin: { repo: pack.repo } } } });
@@ -710,14 +786,18 @@ function goTemaDe(p) {
 // la persona crea con «Usar como tema» viven en SU teléfono (storage
 // del plugin); cada tarjeta se re-aplica con el payload guardado y se
 // puede quitar. Sin temas, guía al usuario a la tienda de creadores.
-function misTemasView(mis, isEs) {
+// v2.3.0: recibe state — cada tarjeta gana «Colores» (renombrar el tema
+// y pintar Acento/Fondo/Texto de la paleta, o dejarlos en Ninguno para
+// que Kino derive la paleta de la imagen).
+function misTemasView(mis, isEs, state) {
+  state = state || {};
   var kids = [];
   kids.push({ type: "Text", text: isEs ? "Mis temas" : "My themes", style: "title" });
   kids.push({
     type: "Text",
     text: isEs
-      ? "Los temas que creas con «Usar como tema» quedan aquí, solo en tu teléfono. Nadie más ve esta lista."
-      : "Themes you create with \"Use as theme\" live here, only on your phone. Nobody else sees this list.",
+      ? "Los temas que creas con «Usar como tema» quedan aquí, solo en tu teléfono. Tócales «Colores» para ponerles tu nombre y tus colores."
+      : "Themes you create with \"Use as theme\" live here, only on your phone. Tap \"Colors\" to give them your name and your colors.",
     style: "body",
     color: "muted",
   });
@@ -726,15 +806,15 @@ function misTemasView(mis, isEs) {
     kids.push({
       type: "Text",
       text: isEs
-        ? "Todavía no tienes temas propios. Abre cualquier imagen y toca «Usar como tema», o llévate uno de la tienda de creadores."
-        : "No themes of your own yet. Open any image and tap \"Use as theme\", or grab one from the creators store.",
+        ? "Todavía no tienes temas propios. Abre cualquier imagen y toca «Usar como tema»."
+        : "No themes of your own yet. Open any image and tap \"Use as theme\".",
       style: "body",
     });
     kids.push({
       type: "ElevatedButton",
-      labelText: isEs ? "Ir a la tienda de creadores" : "Go to the creators store",
-      labelTextEn: "Go to the creators store",
-      onPressed: { event: "setTab", arg: "creadores" },
+      labelText: isEs ? "Ir a Explorar" : "Go to Browse",
+      labelTextEn: "Go to Browse",
+      onPressed: { event: "setTab", arg: "browse" },
     });
     return kids;
   }
@@ -745,7 +825,15 @@ function misTemasView(mis, isEs) {
     if (m.url) kidsCard.push({ type: "Image", url: m.url, aspect: "16:9", fit: "cover", key: "misC_" + i });
     kidsCard.push({ type: "Text", text: m.nombre || "Tema", style: "h3" });
     var tipoTxt = m.tipo === "pack" ? (isEs ? "de la tienda" : "from the store") : (isEs ? "de una imagen" : "from an image");
-    kidsCard.push({ type: "Text", text: tipoTxt + (fechaTxt ? " · " + fechaTxt : ""), style: "caption", color: "muted" });
+    var resumenCol = "";
+    if (m.colors) {
+      var partes = [];
+      if (m.colors.accent) partes.push(nombreDeColor(m.colors.accent));
+      if (m.colors.background) partes.push(nombreDeColor(m.colors.background));
+      if (m.colors.textPrimary) partes.push(nombreDeColor(m.colors.textPrimary));
+      if (partes.length) resumenCol = " · " + partes.join("/");
+    }
+    kidsCard.push({ type: "Text", text: tipoTxt + (fechaTxt ? " · " + fechaTxt : "") + resumenCol, style: "caption", color: "muted" });
     var payloadMis = { name: m.nombre || "Tema", image: { url: m.url }, fit: "cover", dim: 0.35 };
     if (m.colors) payloadMis.colors = m.colors;
     kidsCard.push({
@@ -755,9 +843,25 @@ function misTemasView(mis, isEs) {
     });
     kidsCard.push({
       type: "OutlinedButton",
+      labelText: isEs ? "Colores" : "Colors", labelTextEn: "Colors",
+      onPressed: { event: "editarColores", arg: m.id },
+    });
+    kidsCard.push({
+      type: "OutlinedButton",
       labelText: isEs ? "Quitar" : "Remove", labelTextEn: "Remove",
       onPressed: { event: "quitarTema", arg: m.id },
     });
+    // EL EDITOR: nombre a tu gusto + Acento/Fondo/Texto de la paleta.
+    if (state.editId === m.id) {
+      kidsCard.push({ type: "Text", text: isEs ? "Tu nombre para el tema (saldrá en la hoja de Kino):" : "Your name for the theme (shows in Kino's sheet):", style: "caption" });
+      kidsCard.push({ type: "TextField", key: "nombreTema", labelText: isEs ? "Nombre del tema" : "Theme name", labelTextEn: "Theme name", value: m.nombre || "" });
+      kidsCard.push({ type: "Text", text: isEs ? "Colores (elige o deja ninguno y Kino usa los de la imagen):" : "Colors (pick some or leave none and Kino uses the image's):", style: "caption" });
+      kidsCard = kidsCard.concat(filasColores(state.editColores, isEs, "mis:" + m.id));
+      kidsCard.push({ type: "Row", gap: 8, children: [
+        { type: "ElevatedButton", labelText: isEs ? "Guardar cambios" : "Save changes", labelTextEn: "Save changes", onPressed: { event: "guardarTema", arg: m.id } },
+        { type: "OutlinedButton", labelText: isEs ? "Cancelar" : "Cancel", labelTextEn: "Cancel", onPressed: { event: "cerrarEditor" } },
+      ] });
+    }
     kids.push({ type: "Card", key: "misCard_" + (m.id || ("m" + i)), children: [{ type: "Column", padding: 12, gap: 8, children: kidsCard }] });
   });
   return kids;
@@ -882,8 +986,15 @@ async function screenInterna({ state, lang }) {
     // v2.2.0: el data viaja en la RESPUESTA a la pulsación (evento
     // usarTema), no en el onPressed del nodo — y el tema queda
     // registrado en «Mis temas» del teléfono de quien lo crea.
+    // v2.3.0 «LOS COLORES TUYOS»: antes de aplicar puedes pintar el
+    // Acento, el Fondo y el Texto de la paleta (o dejar Ninguno y Kino
+    // deriva la paleta de la imagen).
     var payloadTema = goTemaDe(p);
     if (payloadTema) {
+      var colImg = coloresLimpios(state.imgColores);
+      if (colImg) payloadTema.colors = colImg;
+      detailKids.push({ type: "Text", text: isEs ? "Colores del tema (opcional)" : "Theme colors (optional)", style: "caption", color: "muted" });
+      detailKids = detailKids.concat(filasColores(state.imgColores, isEs, "img"));
       detailKids.push({
         type: "ElevatedButton", key: "useThemeImg",
         labelText: isEs ? "Usar como tema" : "Use as theme", labelTextEn: "Use as theme",
@@ -966,7 +1077,7 @@ async function screenInterna({ state, lang }) {
     // v2.2.0 «MIS TEMAS»: la vitrina personal. Los temas que cada
     // persona crea con «Usar como tema» quedan SOLO en su teléfono.
     var mis = await loadList(MIS_KEY);
-    body = body.concat(misTemasView(mis, isEs));
+    body = body.concat(misTemasView(mis, isEs, state));
   } else if (tab === "favorites") {
     body.push({ type: "Text", text: isEs ? "Favoritos" : "Favorites", style: "title" });
     body = body.concat(postGrid(favs, isEs, false));
@@ -1141,7 +1252,7 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
     // setTab es 100% SÍNCRONO: ni red ni storage. Kino corta cualquier
     // evento que pague un await (le pasó hasta con storage local).
     // La bodega y el catálogo los lee la pantalla desde storage.
-    return { state: { uiTab: t, view: null, detailPost: null, packView: null } };
+    return { state: { uiTab: t, view: null, detailPost: null, packView: null, editId: null, editColores: null } };
   }
 
   if (name === "changeSection") {
@@ -1219,13 +1330,14 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
       hist2.unshift(postOD);
       await saveList(HIST_KEY, hist2, MAX_HIST);
       // El post va en el parche, pero sus tags ya vienen recortados a
-      // 400 chars en normalizePosts: bytes, no kilobytes.
-      return { state: { view: "detail", detailPost: postOD } };
+      // 400 chars en normalizePosts: bytes, no kilobytes. La selección
+      // de colores empieza limpia en cada imagen.
+      return { state: { view: "detail", detailPost: postOD, imgColores: null } };
     } catch (_) { return null; }
   }
 
   if (name === "closeDetail") {
-    return { state: { view: null, detailPost: null } };
+    return { state: { view: null, detailPost: null, imgColores: null } };
   }
 
   // ---------- LA TIENDA: eventos de pack ----------
@@ -1362,6 +1474,51 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
   if (name === "quitarTema") {
     try { await quitarTemaDe(String(arg || "")); } catch (_) { }
     return { state: { misTick: Date.now() }, toast: isEs ? "Tema quitado de Mis temas" : "Theme removed from My themes", toastEn: "Theme removed from My themes" };
+  }
+
+  // ---------- v2.3.0 «LOS COLORES TUYOS» ----------
+
+  if (name === "colorTema") {
+    // Un toque elige el color del rol (Acento/Fondo/Texto), otro toque
+    // igual lo quita. El parche lleva el OBJETO completo de selección
+    // (el merge de Kino es por llave de primer nivel).
+    var infoC = null;
+    try { infoC = typeof arg === "string" ? JSON.parse(arg) : arg; } catch (_) { infoC = null; }
+    if (!infoC || !infoC.rol || !infoC.ctx) return null;
+    var esImg = infoC.ctx === "img";
+    if (!esImg && String(infoC.ctx).indexOf("mis:") !== 0) return null;
+    var baseC = esImg ? (state.imgColores || {}) : (state.editColores || {});
+    var nextC = {};
+    for (var kc in baseC) { if (baseC.hasOwnProperty(kc)) nextC[kc] = baseC[kc]; }
+    if (infoC.hex && /^#[0-9A-Fa-f]{6}$/.test(String(infoC.hex))) nextC[infoC.rol] = String(infoC.hex).toUpperCase();
+    else delete nextC[infoC.rol];
+    var patchC = {};
+    patchC[esImg ? "imgColores" : "editColores"] = nextC;
+    return { state: patchC };
+  }
+
+  if (name === "editarColores") {
+    var idE = String(arg || "");
+    var misE = await loadList(MIS_KEY);
+    var temaE = null;
+    for (var ie = 0; ie < misE.length; ie++) { if (misE[ie].id === idE) { temaE = misE[ie]; break; } }
+    if (!temaE) return null;
+    return { state: { editId: idE, editColores: temaE.colors || {}, editTick: Date.now() } };
+  }
+
+  if (name === "guardarTema") {
+    var idG = String(arg || "");
+    if (!idG) return null;
+    var colG = coloresLimpios(state.editColores);
+    var nomG = (state.inputs && typeof state.inputs.nombreTema === "string") ? state.inputs.nombreTema.trim().slice(0, 40) : "";
+    var camG = { colors: colG };
+    if (nomG) camG.nombre = nomG;
+    await updateTema(idG, camG);
+    return { state: { editId: null, editColores: null, misTick: Date.now() }, toast: isEs ? "Tema actualizado" : "Theme updated", toastEn: "Theme updated" };
+  }
+
+  if (name === "cerrarEditor") {
+    return { state: { editId: null, editColores: null } };
   }
 
   return null;
