@@ -262,7 +262,7 @@ function normalizePosts(sourceId, data) {
       var md5 = String(p.md5 || "");
       var ext = String(p.ext || "").replace(/^\./, "").toLowerCase();
       var parte = md5 ? md5.slice(0, 3) + "/" + md5 : "";
-      var sinDoble = function (u) { return String(u || "").replace(/\.\w{3,4}\.(webp|avif)/i, "$1"); };
+      var sinDoble = function (u) { return String(u || "").replace(/(\.\w{3,4})\.(?:webp|avif)/i, "$1"); };
       var aHttps = function (u) { var s = String(u || ""); return s.indexOf("//") === 0 ? "https:" + s : s; };
       var small = aHttps(sinDoble(p.small_preview));
       var big = aHttps(sinDoble(p.big_preview));
