@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.9.0";
+const VERSION = "2.9.2";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -269,9 +269,9 @@ function normalizePosts(sourceId, data) {
       // v2.6.0: el original (oimages) se queda en gris en la app (no carga
       // sin referer del sitio); el preview grande (_bp) sí carga. Va como
       // file para el detalle, Guardar imagen y Usar como tema.
-      var file = parte ? (big.indexOf("https://") === 0 ? big : "https://opreviews.anime-pictures.net/" + parte + "_bp.png") : (p.file_url || "");
-      var preview = parte ? "https://opreviews.anime-pictures.net/" + parte + "_bp.png" : "";
-      var sample = parte ? "https://opreviews.anime-pictures.net/" + parte + "_bp.png" : "";
+      var file = parte ? (big.indexOf("https://") === 0 ? big : "https://opreviews.anime-pictures.net/" + parte + "_bp.avif") : (p.file_url || "");
+      var preview = parte ? "https://opreviews.anime-pictures.net/" + parte + "_cp.avif" : "";
+      var sample = parte ? "https://opreviews.anime-pictures.net/" + parte + "_bp.avif" : "";
       if (big.indexOf("https://") === 0) sample = big;
       return {
         id: String(p.id),
@@ -1182,7 +1182,7 @@ async function screenInterna({ state, lang, activeTheme }) {
       detailKids.push({
         type: "ElevatedButton", key: "useThemeImg",
         labelText: isEs ? "Usar como tema" : "Use as theme", labelTextEn: "Use as theme",
-        onPressed: { event: "usarTema", arg: JSON.stringify({ tipo: "imagen", payload: payloadTema }) },
+        onPressed: { event: "usarTema", arg: JSON.stringify({ tipo: "imagen", id: p.id, payload: payloadTema }) },
       });
     }
     detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Abrir imagen" : "Open image", labelTextEn: "Open image", onPressed: { go: { url: p.file || p.sample || p.preview } } });
@@ -1649,6 +1649,28 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
     var payloadT = infoT && infoT.payload;
     if (!payloadT || !payloadT.image || !payloadT.image.url) {
       return { toast: isEs ? "Esa imagen no se pudo convertir en tema" : "That image could not become a theme", toastEn: "That image could not become a theme" };
+    }
+    // v2.9.2: si la imagen del tema es de anime-pictures (preview
+    // provisional AVIF, porque el sitio ya no sirve los .png), pedimos
+    // el original real al endpoint de detalle y lo usamos como imagen
+    // del tema: get_image es JPEG/PNG y su host ya esta declarado.
+    if (String(payloadT.image.url || "").indexOf("opreviews.anime-pictures.net") !== -1 && infoT && infoT.id) {
+      try {
+        var resD = await kino.fetch("https://api.anime-pictures.net/api/v3/posts/" + encodeURIComponent(String(infoT.id)) + "?lang=en", {
+          headers: { "User-Agent": "SusejingGallery/" + VERSION + " (Kino)", Accept: "application/json" },
+        });
+        if (resD && resD.ok) {
+          var txtD = await resD.text();
+          var jsonD = null;
+          try { jsonD = JSON.parse(txtD); } catch (_) { jsonD = null; }
+          var fu = String((jsonD && jsonD.file_url) || "").replace(/^\//, "");
+          var esAnimFu = /\.(webm|mp4|gif)(\?|$)/i.test(fu);
+          if (fu && !esAnimFu) {
+            payloadT = JSON.parse(JSON.stringify(payloadT));
+            payloadT.image = { url: "https://api.anime-pictures.net/pictures/get_image/" + fu };
+          }
+        }
+      } catch (_) { }
     }
     await registrarTema({
       id: "m" + Date.now(),
