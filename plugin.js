@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.4.0";
+const VERSION = "2.5.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -50,16 +50,13 @@ const MAX_MIS = 60;
 // con el fondo. Ahora cada rol solo ofrece colores que SOBREVIVEN a las
 // tres reglas: lo que eliges es lo que se aplica.
 const PALETA_ACCENT = [
-  ["Rojo", "#FF7961"], ["Rosa", "#FF80AB"], ["Morado", "#B388FF"], ["Azul", "#8EC5FF"], ["Cian", "#84FFFF"],
-  ["Verde", "#69F0AE"], ["Ámbar", "#FFD740"], ["Naranja", "#FFAB40"], ["Lima", "#CCFF90"], ["Blanco", "#FFFFFF"],
+  ["Rojo", "#FF7961"], ["Rosa", "#FF80AB"], ["Morado", "#B388FF"], ["Azul", "#8EC5FF"], ["Cian", "#84FFFF"], ["Verde", "#69F0AE"], ["Ámbar", "#FFD740"], ["Naranja", "#FFAB40"], ["Lima", "#CCFF90"], ["Blanco", "#FFFFFF"], ["Turquesa", "#64FFDA"], ["Lavanda", "#D0BCFF"], ["Celeste", "#80D8FF"], ["Menta", "#B9F6CA"], ["Mora", "#EA80FC"], ["Dorado", "#FFC400"], ["Melón", "#FF8A65"], ["Fucsia", "#FF4081"]
 ];
 const PALETA_FONDO = [
-  ["Negro", "#212121"], ["Carbón", "#121212"], ["Grafito", "#1A1A24"], ["Azul noche", "#0D1B2A"],
-  ["Verde noche", "#0E1A13"], ["Vino noche", "#1E0E13"],
+  ["Negro", "#212121"], ["Carbón", "#121212"], ["Grafito", "#1A1A24"], ["Azul noche", "#0D1B2A"], ["Verde noche", "#0E1A13"], ["Vino noche", "#1E0E13"], ["Azul profundo", "#0A1622"], ["Púrpura noche", "#130E1C"], ["Marrón noche", "#161009"], ["Gris topo", "#1B1812"], ["Mora", "#150F1A"], ["Abeto", "#0B1410"], ["Petróleo", "#08181A"], ["Café noche", "#171008"]
 ];
 const PALETA_TEXTO = [
-  ["Blanco", "#FFFFFF"], ["Hueso", "#F5F0E8"], ["Cian", "#84FFFF"], ["Verde", "#69F0AE"],
-  ["Ámbar", "#FFD740"], ["Azul", "#8EC5FF"], ["Rosa", "#FF80AB"], ["Lavanda", "#D0BCFF"],
+  ["Blanco", "#FFFFFF"], ["Hueso", "#F5F0E8"], ["Cian", "#84FFFF"], ["Verde", "#69F0AE"], ["Ámbar", "#FFD740"], ["Azul", "#8EC5FF"], ["Rosa", "#FF80AB"], ["Lavanda", "#D0BCFF"], ["Crema", "#FFF8E1"], ["Durazno", "#FFE0B2"], ["Celeste pálido", "#E1F5FE"], ["Perla", "#E0E0E0"], ["Menta clara", "#C8FAD6"], ["Arena", "#EFEBE9"]
 ];
 const PALETAS = { accent: PALETA_ACCENT, background: PALETA_FONDO, textPrimary: PALETA_TEXTO };
 const ROLES = [["accent", "Acento"], ["background", "Fondo"], ["textPrimary", "Texto"]];
@@ -230,7 +227,7 @@ function buildUrl(sourceId, tags, page) {
     case "wallhaven_sfw":
       return "https://wallhaven.cc/api/v1/search?q=" + encodeURIComponent(t || "") + "&purity=100&categories=111&page=" + (p + 1) + "&per_page=" + Math.min(LIMIT, 24);
     case "anime_pictures":
-      return "https://api.anime-pictures.net/api/v3/posts?page=" + p + "&order_by=date&ldate=0" + (t ? "&search_tag=" + encodeURIComponent(t.replace(/\+/g, " ")) : "");
+      return "https://api.anime-pictures.net/api/v3/posts?page=" + p + "&posts_per_page=" + LIMIT + "&lang=en&order_by=date&ldate=0" + (t ? "&search_tag=" + encodeURIComponent(t.replace(/\+/g, " ")) : "");
     case "rule34":
       return "https://api.rule34.xxx/index.php?page=dapi&s=post&q=index&json=1&limit=" + LIMIT + "&pid=" + p + "&tags=" + (t || "") + apiCred("rule34");
     default:
@@ -257,10 +254,23 @@ function normalizePosts(sourceId, data) {
     });
   }
   if (sourceId === "anime_pictures" && data && Array.isArray(data.posts)) {
+    // v2.5.0 «LAS QUE SE CONSTRUYEN»: la API v3 de Anime-Pictures NO trae
+    // file_url/sample_url (venían vacías y el filtro borraba TODO: por eso
+    // la fuente «no funcionaba»). Se construyen desde md5 + ext, igual que
+    // hace cualquier cliente del sitio: oimages (original) y opreviews.
     return data.posts.map(function (p) {
-      var file = p.file_url || "";
-      var sample = p.sample_url || file;
-      var preview = p.small_preview || p.big_preview || sample;
+      var md5 = String(p.md5 || "");
+      var ext = String(p.ext || "").replace(/^\./, "").toLowerCase();
+      var parte = md5 ? md5.slice(0, 3) + "/" + md5 : "";
+      var sinDoble = function (u) { return String(u || "").replace(/\.\w{3,4}\.(webp|avif)/i, "$1"); };
+      var aHttps = function (u) { var s = String(u || ""); return s.indexOf("//") === 0 ? "https:" + s : s; };
+      var small = aHttps(sinDoble(p.small_preview));
+      var big = aHttps(sinDoble(p.big_preview));
+      var file = parte && ext ? "https://oimages.anime-pictures.net/" + parte + "." + ext : (p.file_url || "");
+      var preview = parte ? "https://opreviews.anime-pictures.net/" + parte + "_sp.png" : "";
+      var sample = parte ? "https://opreviews.anime-pictures.net/" + parte + "_bp.png" : "";
+      if (small.indexOf("https://") === 0) preview = small;
+      if (big.indexOf("https://") === 0) sample = big;
       return {
         id: String(p.id),
         preview: preview,
@@ -271,7 +281,7 @@ function normalizePosts(sourceId, data) {
         height: p.height || null,
         sourceId: sourceId,
       };
-    }).filter(function (p) { return p.file || p.sample || p.preview; });
+    }).filter(function (p) { return p.file && p.file.indexOf("https://") === 0; });
   }
   if (!Array.isArray(data)) return [];
   return data.map(function (p) {
@@ -808,6 +818,13 @@ function goTemaDe(p) {
   if (!p) return null;
   var url = p.file || p.sample || p.preview;
   if (!url || String(url).indexOf("https://") !== 0) return null;
+  // v2.5.0: Kino solo acepta JPEG/PNG/WebP estáticos para un tema. Si la
+  // original es animación o video (webm/mp4/gif), nos vamos a la muestra.
+  var esAnim = /\.(webm|mp4|gif)(\?|$)/i;
+  if (esAnim.test(String(url))) {
+    var alts = [p.sample, p.preview].filter(function (u) { return u && String(u).indexOf("https://") === 0 && !esAnim.test(String(u)); });
+    if (alts.length) url = alts[0];
+  }
   // v2.1.1 «LA QUE CABE»: Kino solo descarga hasta 10 MB para un tema.
   // Una original gigante (PNG de 5000 px, por ejemplo) revienta con
   // «No se pudo usar esta imagen». Estimamos el peso (PNG ~3 B/px,
@@ -920,8 +937,8 @@ function logosKids(isEs, activeTheme) {
   kids.push({
     type: "Text",
     text: isEs
-      ? "Un toque y Kino cambia el logo de arriba (no toca tus colores). Si aplicas un tema desde una imagen, Kino pone el suyo otra vez: regresa aquí."
-      : "One tap and Kino swaps the top logo (your colors stay). If you apply a theme from an image, Kino puts its own back: come back here.",
+      ? "Un toque y Kino cambia el logo de arriba (no toca tus colores). Si aplicas un tema desde una imagen, Kino pone el suyo otra vez: regresa aquí. ¿Solo ves «Logo original de Kino»? Cierra Kino del todo y ábrelo de nuevo: la lista de logos se carga al reiniciar."
+      : "One tap and Kino swaps the top logo (your colors stay). If you apply a theme from an image, Kino puts its own back: come back here. Only seeing 'Kino\'s original logo'? Close Kino fully and reopen: the logo list loads on restart.",
     style: "caption",
     color: "muted",
   });
