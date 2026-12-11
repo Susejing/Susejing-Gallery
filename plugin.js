@@ -10,17 +10,27 @@
 // (apiVersion 33): botón «Usar como tema» en el detalle de imagen y en
 // la vista de cada tema de pack, con la paleta real del manifiesto.
 //
+// v2.2.0 «EL PARCHE CHICO»: posts/favoritos/historial/catálogo/creadores viven
+// en storage y la pantalla los lee; los parches de estado viajan en bytes
+// (tope de Kino: 64 KB — por eso «Cargar mas» y abrir imágenes de fuentes
+// con muchos tags «no hacían nada»). Pestaña nueva «Mis temas» (los temas
+// que cada persona crea con Usar como tema, solo en su teléfono), la tienda
+// de creadores pasa a ser vista de Explorar (con aviso para la comunidad) y
+// los colores del tema se eligen con chips antes de aplicar.
 // v2.1.1: icono image→visibility (Explorar desaparecía de la barra), args dentro de la acción, tema usa muestra si la original no cabe en 10 MB, Cargar mas que no borra la parrilla.
 // v2.1.0: sección «Creadores» junto a 18+ en Explorar (atajo a la tienda).
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.1.1";
+const VERSION = "2.2.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
 const CREAD_KEY = "creators";
 const CREAD_TTL = 6 * 3600 * 1000; // 6 horas de creadores frescos
+const POSTS_KEY = "posts:v1"; // la parrilla vive en storage, NUNCA en el parche
+const MIS_KEY = "misTemas"; // los temas que cada persona crea con «Usar como tema»
+const MAX_MIS = 60;
 
 // EL PLANO FIJO: si creators.json no llega (sin internet, repo caído),
 // la tienda SE AGRUPA IGUAL con este respaldo. Mismos creadores, mismo
@@ -188,7 +198,7 @@ function normalizePosts(sourceId, data) {
         preview: (p.thumbs && (p.thumbs.small || p.thumbs.original)) || p.path,
         sample: (p.thumbs && p.thumbs.large) || p.path,
         file: p.path,
-        tags: Array.isArray(p.tags) ? p.tags.map(function (x) { return x.name; }).join(" ") : "",
+        tags: Array.isArray(p.tags) ? p.tags.map(function (x) { return x.name; }).join(" ").slice(0, 400) : "",
         width: p.dimension_x || null,
         height: p.dimension_y || null,
         sourceId: sourceId,
@@ -205,7 +215,7 @@ function normalizePosts(sourceId, data) {
         preview: preview,
         sample: sample,
         file: file,
-        tags: Array.isArray(p.tags) ? p.tags.map(function (x) { return x.tag || x; }).join(" ") : "",
+        tags: Array.isArray(p.tags) ? p.tags.map(function (x) { return x.tag || x; }).join(" ").slice(0, 400) : "",
         width: p.width || null,
         height: p.height || null,
         sourceId: sourceId,
@@ -234,7 +244,7 @@ function normalizePosts(sourceId, data) {
       preview: preview || sample || file,
       sample: sample || file || preview,
       file: file || sample || preview,
-      tags: String(p.tags || p.tag_string || ""),
+      tags: String(p.tags || p.tag_string || "").slice(0, 400),
       width: p.width || p.image_width || null,
       height: p.height || p.image_height || null,
       sourceId: sourceId,
@@ -287,6 +297,52 @@ async function saveList(key, list, max) {
   var trimmed = (list || []).slice(0, max);
   await kino.storage.set(key, JSON.stringify(trimmed));
   return trimmed;
+}
+
+// v2.2.0 «EL PARCHE CHICO»: la parrilla y sus cursores viven en storage;
+// los eventos solo escriben ahí y devuelven un parche de bytes. Kino
+// descarta en silencio todo parche de más de 64 KB (lección Xjing
+// 0.4.6) — por eso «Cargar mas» y abrir imágenes de Konachan «no
+// hacían nada»: el estado entero viajaba en cada respuesta.
+async function loadPosts() {
+  try {
+    var raw = await kino.storage.get(POSTS_KEY);
+    if (!raw) return null;
+    var d = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (d && Array.isArray(d.posts)) return d;
+  } catch (_) { }
+  return null;
+}
+async function savePosts(data) {
+  try { await kino.storage.set(POSTS_KEY, JSON.stringify(data)); } catch (_) { }
+  return data;
+}
+
+// «Mis temas»: los temas que la persona crea con «Usar como tema»,
+// registrados en SU teléfono. Dedupe por URL, los últimos primero.
+async function registrarTema(record) {
+  if (!record || !record.url) return [];
+  var mis = await loadList(MIS_KEY);
+  mis = mis.filter(function (m) { return m.url !== record.url; });
+  mis.unshift(record);
+  return saveList(MIS_KEY, mis, MAX_MIS);
+}
+async function quitarTemaDe(id) {
+  var mis = await loadList(MIS_KEY);
+  mis = mis.filter(function (m) { return m.id !== id; });
+  return saveList(MIS_KEY, mis, MAX_MIS);
+}
+
+// v2.2.0: el catálogo de la tienda LEÍDO de storage (la despensa sirve
+// aunque esté vencida — nada de red aquí). Devuelve packs[] o null.
+async function catalogoLocal() {
+  try {
+    var raw = await kino.storage.get(CAT_KEY);
+    if (!raw) return null;
+    var cv = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (cv && Array.isArray(cv.packs) && cv.packs.length) return cv.packs;
+  } catch (_) { }
+  return null;
 }
 
 // ---------- LA TIENDA: catálogo real de los packs ----------
@@ -425,7 +481,7 @@ function navBar(isEs, tab) {
       { key: "browse", icon: "visibility", label: isEs ? "Explorar" : "Browse", labelEn: "Browse" },
       { key: "favorites", icon: "bookmark", label: isEs ? "Favoritos" : "Saved", labelEn: "Saved" },
       { key: "history", icon: "schedule", label: isEs ? "Historial" : "History", labelEn: "History" },
-      { key: "packs", icon: "list", label: isEs ? "Temas" : "Themes", labelEn: "Themes" }
+      { key: "packs", icon: "person", label: isEs ? "Mis temas" : "My themes", labelEn: "My themes" }
     ]
   };
 }
@@ -538,7 +594,10 @@ function themePackCards(catalogo, isEs) {
 // La ventanita de muestra: la portada REAL del tema en vertical, su
 // paleta de colores, flechitas anterior/siguiente y el contador —
 // con Aplicar tema e Instalar pack al alcance del pulgar.
-function packDetalleView(pack, idx, isEs) {
+// v2.2.0: recibe state (para los chips de colores en state.inputs) y el
+// botón «Usar como tema» pasa a evento: el registro en Mis temas y el
+// go.applyImageTheme viajan en la respuesta a la pulsación.
+function packDetalleView(pack, idx, isEs, state) {
   var temas = pack.themes || [];
   if (!temas.length) {
     return {
@@ -560,32 +619,39 @@ function packDetalleView(pack, idx, isEs) {
     { type: "Text", text: t.nombre, style: "h3" },
     { type: "Text", text: pack.name + " · " + pos, style: "caption", color: "muted" },
   ];
-  // La paleta del tema: chips de color reales sacados del manifiesto.
-  var chips = [];
-  var cols = [["accent", t.accent], ["fondo", t.bg], ["texto", t.texto]];
-  for (var c = 0; c < cols.length; c++) {
-    if (cols[c][1]) {
-      chips.push({
-        type: "OutlinedButton", key: "chip_" + c,
-        labelText: cols[c][0] + " " + cols[c][1],
-        labelTextEn: cols[c][0] + " " + cols[c][1],
-        onPressed: { go: { url: "https://github.com/" + pack.repo } },
-      });
-    }
+  // v2.2.0 «COLOR A ELEGIR»: la paleta del tema como chips activables;
+  // quien aplique elige cuáles colores llevar y cuáles no (ninguno →
+  // Kino deriva la paleta de la imagen). El valor vive en
+  // state.inputs.coloresPack y se filtra contra las opciones reales
+  // (un valor que no nombra ninguna opción se descarta).
+  var chipOpts = [];
+  if (t.accent) chipOpts.push({ value: "accent", label: isEs ? "Acento " + t.accent : "Accent " + t.accent, labelEn: "Accent " + t.accent });
+  if (t.bg) chipOpts.push({ value: "background", label: isEs ? "Fondo " + t.bg : "Background " + t.bg, labelEn: "Background " + t.bg });
+  if (t.texto) chipOpts.push({ value: "textPrimary", label: isEs ? "Texto " + t.texto : "Text " + t.texto, labelEn: "Text " + t.texto });
+  // Todos los colores existentes activados por defecto; si el tema no
+  // trae alguno, no entra en la lista (el valor de Chips que no nombra
+  // opción se descarta).
+  var selColores = ["accent", "background", "textPrimary"].filter(function (v) {
+    return (v === "accent" && t.accent) || (v === "background" && t.bg) || (v === "textPrimary" && t.texto);
+  });
+  if (chipOpts.length) {
+    var selRaw = (state && state.inputs && Array.isArray(state.inputs.coloresPack)) ? state.inputs.coloresPack : selColores;
+    selColores = selRaw.filter(function (v) { return chipOpts.some(function (o) { return o.value === v; }); });
+    kids.push({ type: "Chips", key: "coloresPack", multiple: true, value: selColores, onChanged: "coloresPack", options: chipOpts });
   }
-  if (chips.length) kids.push({ type: "Row", gap: 6, children: chips });
   // LA FLECHERA: anterior / contador / siguiente (y también con swipe).
   kids.push({ type: "Row", gap: 8, children: [
     { type: "OutlinedButton", key: "prevT", labelText: isEs ? "← Anterior" : "← Prev", labelTextEn: "← Prev", onPressed: { event: "themePrev" } },
     { type: "OutlinedButton", key: "nextT", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: { event: "themeNext" } },
   ] });
   // v2.0.0: el tema del pack convertido directo desde su portada, con
-  // la paleta REAL que ya venía en el manifiesto del pack.
+  // la paleta REAL que ya venía en el manifiesto del pack — ahora
+  // recortada a los colores que la persona dejó activados.
   if (t.cover) {
     var colsTema = {};
-    if (t.accent) colsTema.accent = t.accent;
-    if (t.bg) colsTema.background = t.bg;
-    if (t.texto) colsTema.textPrimary = t.texto;
+    if (t.accent && selColores.indexOf("accent") >= 0) colsTema.accent = t.accent;
+    if (t.bg && selColores.indexOf("background") >= 0) colsTema.background = t.bg;
+    if (t.texto && selColores.indexOf("textPrimary") >= 0) colsTema.textPrimary = t.texto;
     var payloadPack = { name: String(t.nombre || pack.name || "Tema").slice(0, 40), image: { url: t.cover }, fit: "cover", dim: 0.35 };
     var hayColores = false;
     for (var kCol in colsTema) { if (colsTema.hasOwnProperty(kCol)) { hayColores = true; break; } }
@@ -593,7 +659,7 @@ function packDetalleView(pack, idx, isEs) {
     kids.push({
       type: "ElevatedButton", key: "useThemePack",
       labelText: isEs ? "Usar como tema" : "Use as theme", labelTextEn: "Use as theme",
-      onPressed: { go: { applyImageTheme: payloadPack } },
+      onPressed: { event: "usarTema", arg: JSON.stringify({ tipo: "pack", payload: payloadPack, packId: pack.id, packNombre: pack.name }) },
     });
   }
   kids.push({ type: "ElevatedButton", labelText: isEs ? "Aplicar tema" : "Apply theme", labelTextEn: "Apply theme", onPressed: { go: { plugin: { repo: pack.repo } } } });
@@ -638,6 +704,63 @@ function goTemaDe(p) {
   var tag = String(p.tags || "").split(/\s+/).filter(Boolean)[0] || "";
   var nombre = ("Galeria · " + (tag || fuenteNombre(p.sourceId))).slice(0, 40);
   return { name: nombre, image: { url: url }, fit: "cover", dim: 0.35 };
+}
+
+// v2.2.0 «MIS TEMAS»: la vitrina personal de cada quien. Los temas que
+// la persona crea con «Usar como tema» viven en SU teléfono (storage
+// del plugin); cada tarjeta se re-aplica con el payload guardado y se
+// puede quitar. Sin temas, guía al usuario a la tienda de creadores.
+function misTemasView(mis, isEs) {
+  var kids = [];
+  kids.push({ type: "Text", text: isEs ? "Mis temas" : "My themes", style: "title" });
+  kids.push({
+    type: "Text",
+    text: isEs
+      ? "Los temas que creas con «Usar como tema» quedan aquí, solo en tu teléfono. Nadie más ve esta lista."
+      : "Themes you create with \"Use as theme\" live here, only on your phone. Nobody else sees this list.",
+    style: "body",
+    color: "muted",
+  });
+  mis = Array.isArray(mis) ? mis : [];
+  if (!mis.length) {
+    kids.push({
+      type: "Text",
+      text: isEs
+        ? "Todavía no tienes temas propios. Abre cualquier imagen y toca «Usar como tema», o llévate uno de la tienda de creadores."
+        : "No themes of your own yet. Open any image and tap \"Use as theme\", or grab one from the creators store.",
+      style: "body",
+    });
+    kids.push({
+      type: "ElevatedButton",
+      labelText: isEs ? "Ir a la tienda de creadores" : "Go to the creators store",
+      labelTextEn: "Go to the creators store",
+      onPressed: { event: "setTab", arg: "creadores" },
+    });
+    return kids;
+  }
+  kids.push({ type: "Text", text: mis.length + (isEs ? " temas tuyos" : " of your themes"), style: "caption", color: "muted" });
+  mis.forEach(function (m, i) {
+    var fechaTxt = m.at ? new Date(m.at).toISOString().slice(0, 10) : "";
+    var kidsCard = [];
+    if (m.url) kidsCard.push({ type: "Image", url: m.url, aspect: "16:9", fit: "cover", key: "misC_" + i });
+    kidsCard.push({ type: "Text", text: m.nombre || "Tema", style: "h3" });
+    var tipoTxt = m.tipo === "pack" ? (isEs ? "de la tienda" : "from the store") : (isEs ? "de una imagen" : "from an image");
+    kidsCard.push({ type: "Text", text: tipoTxt + (fechaTxt ? " · " + fechaTxt : ""), style: "caption", color: "muted" });
+    var payloadMis = { name: m.nombre || "Tema", image: { url: m.url }, fit: "cover", dim: 0.35 };
+    if (m.colors) payloadMis.colors = m.colors;
+    kidsCard.push({
+      type: "ElevatedButton",
+      labelText: isEs ? "Usar como tema" : "Use as theme", labelTextEn: "Use as theme",
+      onPressed: { event: "usarTema", arg: JSON.stringify({ tipo: m.tipo === "pack" ? "pack" : "imagen", payload: payloadMis }) },
+    });
+    kidsCard.push({
+      type: "OutlinedButton",
+      labelText: isEs ? "Quitar" : "Remove", labelTextEn: "Remove",
+      onPressed: { event: "quitarTema", arg: m.id },
+    });
+    kids.push({ type: "Card", key: "misCard_" + (m.id || ("m" + i)), children: [{ type: "Column", padding: 12, gap: 8, children: kidsCard }] });
+  });
+  return kids;
 }
 
 function postGrid(posts, isEs, conMas) {
@@ -701,17 +824,24 @@ async function screenInterna({ state, lang }) {
 
   var isEs = lang !== "en";
   state = state || {};
+  var tab = state.uiTab || "browse";
+
+  // v2.2.0 «EL PARCHE CHICO»: la bodega vive en storage (favoritos,
+  // historial, parrilla) y la pantalla la lee aquí; los eventos solo
+  // devuelven parches de bytes. Kino descarta parches de más de 64 KB
+  // en silencio: por eso las listas ya NO viajan en el estado.
+  var bodega = await Promise.all([loadList(FAV_KEY), loadList(HIST_KEY), loadPosts()]);
+  var favs = bodega[0] || [];
+  var history = bodega[1] || [];
+  var tienda = bodega[2] || { posts: [] };
+  var posts = Array.isArray(tienda.posts) ? tienda.posts : [];
   var section = sectionOf(state);
   var source = sourceOf(state);
   var sources = SOURCES[section];
-  var posts = Array.isArray(state.posts) ? state.posts : [];
   var loading = state.loading === true;
-  var error = state.error || null;
-  var query = state.query || "";
-  var hasMore = state.hasMore !== false;
-  var favs = Array.isArray(state.favorites) ? state.favorites : [];
-  var history = Array.isArray(state.history) ? state.history : [];
-  var tab = state.uiTab || "browse";
+  var error = tienda.error || null;
+  var query = (tienda && tienda.query) || "";
+  var hasMore = tienda ? tienda.hasMore !== false : true;
 
   if (state.view === "detail" && state.detailPost) {
     var p = state.detailPost;
@@ -749,12 +879,15 @@ async function screenInterna({ state, lang }) {
     detailKids.push({ type: "ElevatedButton", labelText: fav ? (isEs ? "Quitar favorito" : "Unfavorite") : (isEs ? "Favorito" : "Favorite"), labelTextEn: fav ? "Unfavorite" : "Favorite", onPressed: { event: "toggleFav" } });
     detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Guardar imagen" : "Save image", labelTextEn: "Save image", onPressed: { event: "shareImg" } });
     // v2.0.0: la imagen que estás viendo, convertida en tema de Kino.
+    // v2.2.0: el data viaja en la RESPUESTA a la pulsación (evento
+    // usarTema), no en el onPressed del nodo — y el tema queda
+    // registrado en «Mis temas» del teléfono de quien lo crea.
     var payloadTema = goTemaDe(p);
     if (payloadTema) {
       detailKids.push({
         type: "ElevatedButton", key: "useThemeImg",
         labelText: isEs ? "Usar como tema" : "Use as theme", labelTextEn: "Use as theme",
-        onPressed: { go: { applyImageTheme: payloadTema } },
+        onPressed: { event: "usarTema", arg: JSON.stringify({ tipo: "imagen", payload: payloadTema }) },
       });
     }
     detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Abrir imagen" : "Open image", labelTextEn: "Open image", onPressed: { go: { url: p.file || p.sample || p.preview } } });
@@ -774,24 +907,39 @@ async function screenInterna({ state, lang }) {
   var body = [];
 
   // LA VENTANITA DE MUESTRA: vista de un pack con sus temas y flechitas.
+  // v2.2.0: el catálogo también vive en storage (nada de catálogos de
+  // 50 KB dentro del parche de estado).
   if (state.view === "pack" && state.packView) {
-    var catalogoP = Array.isArray(state.packCatalog) ? state.packCatalog : [];
-    var packV = packDeCatalogo(catalogoP, state.packView.packId);
+    var catLocal = await catalogoLocal();
+    var packV = catLocal ? packDeCatalogo(catLocal, state.packView.packId) : null;
     if (packV) {
-      return packDetalleView(packV, state.packView.idx || 0, isEs);
+      return packDetalleView(packV, state.packView.idx || 0, isEs, state);
     }
+    body.push({ type: "Text", text: isEs ? "El catálogo de la tienda no está en la memoria del teléfono todavía." : "The store catalog is not in phone storage yet.", style: "body", color: "muted" });
+    body.push({ type: "ElevatedButton", labelText: isEs ? "Reintentar" : "Retry", labelTextEn: "Retry", onPressed: { event: "recatalog" } });
   }
 
 
 
-  if (tab === "packs") {
-    body.push({ type: "Text", text: isEs ? "Tienda de temas Susejing" : "Susejing theme store", style: "title" });
+  if (tab === "creadores") {
+    // v2.2.0: la TIENDA COMPLETA vive aquí (vista de Explorar, botón
+    // Creadores), con aviso para la comunidad. La pestaña de abajo
+    // «Mis temas» es la vitrina personal de cada quien.
+    body.push({ type: "Text", text: isEs ? "Tienda de creadores" : "Creators store", style: "title" });
     body.push({
       type: "Text",
       text: isEs
         ? "Cada creador tiene su sección. Toca un pack para ver sus temas con flechitas, aplícalo, o convierte en tema cualquier imagen que veas por ahí con «Usar como tema»."
         : "Every creator has their own section. Tap a pack to browse its themes with arrows, apply one, or turn any image you see into your theme with \"Use as theme\".",
       style: "body",
+      color: "muted",
+    });
+    body.push({
+      type: "Text",
+      text: isEs
+        ? "¿Haces temas para Kino? Manda tu repo y aparece aquí: el catálogo de creadores es un archivo vivo en GitHub, sin actualizar el plugin."
+        : "Do you make Kino themes? Send your repo and it appears here: the creators catalog is a live file on GitHub, no plugin update needed.",
+      style: "caption",
       color: "muted",
     });
     body.push({
@@ -807,7 +955,18 @@ async function screenInterna({ state, lang }) {
       body.push({ type: "CircularProgressIndicator" });
       body.push({ type: "Text", text: isEs ? "Leyendo el catálogo de los packs..." : "Reading pack catalogs...", style: "body", color: "muted" });
     }
-    body = body.concat(seccionesCreadores(state.packCatalog, state.creadores, isEs));
+    var catTienda = await catalogoLocal();
+    var creadTienda = null;
+    try { creadTienda = creadoresDeCache(await kino.storage.get(CREAD_KEY)); } catch (_) { creadTienda = null; }
+    body = body.concat(seccionesCreadores(catTienda, creadTienda, isEs));
+    if (!catTienda) {
+      body.push({ type: "Text", text: isEs ? "Toca Refrescar catálogo para bajar la tienda (un solo archivo, va rápido)." : "Tap Refresh catalog to download the store (a single file, it is quick).", style: "caption", color: "muted" });
+    }
+  } else if (tab === "packs") {
+    // v2.2.0 «MIS TEMAS»: la vitrina personal. Los temas que cada
+    // persona crea con «Usar como tema» quedan SOLO en su teléfono.
+    var mis = await loadList(MIS_KEY);
+    body = body.concat(misTemasView(mis, isEs));
   } else if (tab === "favorites") {
     body.push({ type: "Text", text: isEs ? "Favoritos" : "Favorites", style: "title" });
     body = body.concat(postGrid(favs, isEs, false));
@@ -910,7 +1069,10 @@ async function screenInterna({ state, lang }) {
       type: "AppBar",
       mergeWithKinoBar: true,
       dense: true,
-      title: "Susejing Gallery",
+      // v2.2.0: el título nombra dónde estás (la pestaña Creadores es
+      // una vista de Explorar, así que la barra inferior mantiene
+      // «Explorar» encendida pasándole browse).
+      title: tab === "creadores" ? "Tienda de creadores" : (tab === "packs" ? "Mis temas" : "Susejing Gallery"),
       leading: {
         type: "IconButton",
         icon: "close",
@@ -918,7 +1080,7 @@ async function screenInterna({ state, lang }) {
         onPressed: { close: true },
       },
     },
-    bottomNavigationBar: navBar(isEs, tab),
+    bottomNavigationBar: navBar(isEs, tab === "creadores" ? "browse" : tab),
     body: {
       type: "SingleChildScrollView",
       children: [{ type: "Column", padding: 12, gap: 10, children: body }],
@@ -941,231 +1103,181 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
   var isEs = lang !== "en";
   state = state || {};
 
-  if (name === "open") {
-    var favs = await loadList(FAV_KEY);
-    var hist = await loadList(HIST_KEY);
-var init = {
-      uiTab: "browse",
-      section: "safe",
-      sourceId: "safebooru",
-      query: "",
+  // v2.2.0 «EL PARCHE CHICO»: cada recarga escribe la bodega (storage)
+  // y devuelve un parche de bytes. Kino descarta en silencio los
+  // parches de más de 64 KB — por eso «Cargar mas» y abrir imágenes
+  // con muchos tags (Konachan) «no hacían nada».
+  async function refrescarBodega(extra) {
+    var base = Object.assign({}, state, extra, { page: 0, loading: true });
+    var res = await fetchPosts(base);
+    await savePosts({
+      posts: res.posts || [],
       page: 0,
-      posts: [],
-      loading: true,
-      error: null,
-      hasMore: true,
-      favorites: favs,
-      history: hist,
-      view: null,
-      detailPost: null,
-    };
-    var result = await fetchPosts(init);
-    init.posts = result.posts;
-    init.error = result.error;
-    init.hasMore = result.hasMore;
-    init.loading = false;
+      hasMore: res.hasMore,
+      error: res.error,
+      query: base.query || "",
+      section: base.section,
+      sourceId: base.sourceId,
+      at: Date.now(),
+    });
+    return res;
+  }
+
+  if (name === "open") {
     // El «open» TERMINA AQUÍ, igual que en la 1.0.1 que sí cargó fuentes
     // en el teléfono: ni catálogo ni caché en este evento. Kino corta el
-    // evento si el return se retrasa aunque sea un pelo.
-    // OJO: el catálogo de la tienda NO se trae aquí — su lectura (21
-    // manifiestos) retrasaba el «open» tanto que Kino cortaba y las
-    // fuentes quedaban sin datos. Se trae al entrar a la pestaña Packs.
-    return { state: init };
+    // evento si el return se retrasa aunque sea un pelo. OJO: el catálogo
+    // de la tienda NO se trae aquí — se lee de storage al entrar a la
+    // pestaña o al botón Creadores.
+    var init = { section: "safe", sourceId: "safebooru", query: "" };
+    var result = await refrescarBodega(init);
+    return { state: { uiTab: "browse", section: "safe", sourceId: "safebooru", query: "", page: 0, loading: false, hasMore: result.hasMore, error: result.error, view: null, detailPost: null, packView: null, masMsg: null } };
   }
 
   if (name === "setTab") {
     var t = String(arg || value || "browse").replace(/^nb_/, "");
-    var MAPA = { browse: "browse", favorites: "favorites", fav: "favorites", history: "history", hist: "history", packs: "packs" };
+    var MAPA = { browse: "browse", favorites: "favorites", fav: "favorites", history: "history", hist: "history", packs: "packs", creadores: "creadores" };
     t = MAPA[t] || "browse";
-    var ns = Object.assign({}, state, { uiTab: t, view: null, detailPost: null, packView: null });
     // setTab es 100% SÍNCRONO: ni red ni storage. Kino corta cualquier
     // evento que pague un await (le pasó hasta con storage local).
-    // La caché se lee en «open» y la red va en «recatalog».
-    return { state: ns };
+    // La bodega y el catálogo los lee la pantalla desde storage.
+    return { state: { uiTab: t, view: null, detailPost: null, packView: null } };
   }
 
   if (name === "changeSection") {
     var sec = arg === "nsfw" ? "nsfw" : "safe";
-    var list = SOURCES[sec];
-    var newState = Object.assign({}, state, {
-      section: sec,
-      sourceId: list[0].id,
-      page: 0,
-      posts: [],
-      loading: true,
-      error: null,
-      query: state.query || "",
-    });
-    var res = await fetchPosts(newState);
-    newState.posts = res.posts;
-    newState.error = res.error;
-    newState.hasMore = res.hasMore;
-    newState.loading = false;
-    return { state: newState };
+    var sidSec = SOURCES[sec][0].id;
+    var resSec = await refrescarBodega({ section: sec, sourceId: sidSec, query: state.query || "" });
+    return { state: { section: sec, sourceId: sidSec, query: state.query || "", page: 0, loading: false, hasMore: resSec.hasMore, error: resSec.error, view: null, detailPost: null, masMsg: null } };
   }
 
   if (name === "changeSource") {
-    var newState2 = Object.assign({}, state, {
-      sourceId: arg || value,
-      page: 0,
-      posts: [],
-      loading: true,
-      error: null,
-    });
-    var res2 = await fetchPosts(newState2);
-    newState2.posts = res2.posts;
-    newState2.error = res2.error;
-    newState2.hasMore = res2.hasMore;
-    newState2.loading = false;
-    return { state: newState2 };
+    var sid = arg || value;
+    // v2.2.0: la sección se deduce de la fuente elegida (konachan r18
+    // vive en 18+, etc.) — si se quedara la sección vieja, sourceOf
+    // no encontraría la fuente y volvería a safebooru en silencio.
+    var secSid = state.section || "safe";
+    var listasSec = [SOURCES.safe, SOURCES.nsfw];
+    for (var ls = 0; ls < listasSec.length; ls++) {
+      for (var es = 0; es < listasSec[ls].length; es++) {
+        if (listasSec[ls][es].id === sid) secSid = ls === 0 ? "safe" : "nsfw";
+      }
+    }
+    var resSrc = await refrescarBodega({ section: secSid, sourceId: sid });
+    return { state: { section: secSid, sourceId: sid, page: 0, loading: false, hasMore: resSrc.hasMore, error: resSrc.error, view: null, detailPost: null, masMsg: null } };
   }
 
   if (name === "search") {
     var q = normalizeQuery(arg || "");
-    var newState3 = Object.assign({}, state, {
-      query: q,
-      page: 0,
-      posts: [],
-      loading: true,
-      error: null,
-    });
-    var res3 = await fetchPosts(newState3);
-    newState3.posts = res3.posts;
-    newState3.error = res3.error;
-    newState3.hasMore = res3.hasMore;
-    newState3.loading = false;
-    return { state: newState3 };
+    var resSearch = await refrescarBodega({ query: q });
+    return { state: { query: q, page: 0, loading: false, hasMore: resSearch.hasMore, error: resSearch.error, view: null, detailPost: null, masMsg: null } };
   }
 
   if (name === "reload") {
-    var newState4 = Object.assign({}, state, { page: 0, posts: [], loading: true, error: null });
-    var res4 = await fetchPosts(newState4);
-    newState4.posts = res4.posts;
-    newState4.error = res4.error;
-    newState4.hasMore = res4.hasMore;
-    newState4.loading = false;
-    return { state: newState4 };
+    var res4 = await refrescarBodega({});
+    return { state: { page: 0, loading: false, hasMore: res4.hasMore, error: res4.error, view: null, detailPost: null, masMsg: null } };
   }
 
   if (name === "loadMore") {
-    /* v2.1.1 «EL QUE NO BORRA»: si la página nueva falla, la parrilla
-     * se queda intacta y un aviso pequeño dice por qué (antes el error
-     * reemplazaba TODO el cuerpo y parecía que el botón rompía la app).
-     * Si llega, se deduplica contra lo que ya estaba (por si la fuente
-     * repite página) y solo se suman las de verdad nuevas. */
-    var nextPage = (state.page || 0) + 1;
+    /* v2.2.0: la parrilla vive en storage, así que el parche de esta
+     * respuesta son CURSORES (bytes) aunque se sumen 36 posts más.
+     * Si la página falla, la parrilla se queda intacta y un aviso
+     * pequeño dice por qué. Dedupe contra lo ya visto. */
+    var storeLM = (await loadPosts()) || { posts: [], page: 0 };
+    var nextPage = (storeLM.page || state.page || 0) + 1;
     var newState5 = Object.assign({}, state, { page: nextPage, loading: true });
     var res5 = await fetchPosts(newState5);
     if (res5.error) {
       return {
-        state: Object.assign({}, state, { page: nextPage, loading: false, error: null, masMsg: (isEs ? "No cargó la página " : "Could not load page ") + nextPage + " · " + res5.error }),
+        state: { page: nextPage, loading: false, masMsg: (isEs ? "No cargó la página " : "Could not load page ") + nextPage + " · " + res5.error },
         toast: isEs ? "No cargó la página nueva: " + res5.error : "Could not load next page: " + res5.error,
         toastEn: "Could not load next page: " + res5.error,
       };
     }
     var yaVistos = {};
-    var viejos = Array.isArray(state.posts) ? state.posts : [];
+    var viejos = Array.isArray(storeLM.posts) ? storeLM.posts : [];
     for (var iv5 = 0; iv5 < viejos.length; iv5++) yaVistos[postKey(viejos[iv5])] = true;
     var nuevos5 = (res5.posts || []).filter(function (p) { return !yaVistos[postKey(p)]; });
     var merged = viejos.concat(nuevos5);
-    newState5.posts = merged;
-    newState5.error = null;
-    newState5.hasMore = res5.hasMore;
-    newState5.loading = false;
-    newState5.masMsg = null;
-    return { state: newState5 };
+    await savePosts(Object.assign({}, storeLM, { posts: merged, page: nextPage, hasMore: res5.hasMore, error: null, at: Date.now() }));
+    return { state: { page: nextPage, loading: false, hasMore: res5.hasMore, masMsg: null, error: null } };
   }
 
   if (name === "openDetail") {
     try {
       var info = typeof arg === "string" ? JSON.parse(arg) : arg;
-      var posts = state.posts || [];
-      var post = posts.find(function (p) { return p.id === info.id && p.sourceId === info.sourceId; });
-      if (!post) {
-        var favs = state.favorites || [];
-        post = favs.find(function (p) { return p.id === info.id && p.sourceId === info.sourceId; });
+      var storeOD = (await loadPosts()) || { posts: [] };
+      var favsOD = await loadList(FAV_KEY);
+      var histOD = await loadList(HIST_KEY);
+      var listasOD = [storeOD.posts, favsOD, histOD];
+      var postOD = null;
+      for (var li = 0; li < listasOD.length && !postOD; li++) {
+        postOD = listasOD[li].find(function (p) { return p.id === info.id && p.sourceId === info.sourceId; });
       }
-      if (!post) {
-        var hist = state.history || [];
-        post = hist.find(function (p) { return p.id === info.id && p.sourceId === info.sourceId; });
-      }
-      if (!post) return null;
-      var hist2 = Array.isArray(state.history) ? state.history.slice() : [];
-      hist2 = hist2.filter(function (h) { return postKey(h) !== postKey(post); });
-      hist2.unshift(post);
-      hist2 = await saveList(HIST_KEY, hist2, MAX_HIST);
-      return {
-        state: Object.assign({}, state, { view: "detail", detailPost: post, history: hist2 }),
-      };
+      if (!postOD) return null;
+      var hist2 = histOD.filter(function (h) { return postKey(h) !== postKey(postOD); });
+      hist2.unshift(postOD);
+      await saveList(HIST_KEY, hist2, MAX_HIST);
+      // El post va en el parche, pero sus tags ya vienen recortados a
+      // 400 chars en normalizePosts: bytes, no kilobytes.
+      return { state: { view: "detail", detailPost: postOD } };
     } catch (_) { return null; }
   }
 
   if (name === "closeDetail") {
-    return { state: Object.assign({}, state, { view: null, detailPost: null }) };
+    return { state: { view: null, detailPost: null } };
   }
 
   // ---------- LA TIENDA: eventos de pack ----------
 
   if (name === "openPack") {
     var packId = String(arg || "");
-    var cat = Array.isArray(state.packCatalog) ? state.packCatalog : null;
+    var cat = await catalogoLocal();
     if (!cat) {
-      try { cat = await cargarCatalogo(false); } catch (_) { cat = null; }
+      try { await cargarCatalogo(false); } catch (_) { cat = null; }
+      cat = await catalogoLocal();
     }
     if (!cat || !packDeCatalogo(cat, packId)) return null;
-    return { state: Object.assign({}, state, { view: "pack", packView: { packId: packId, idx: 0 }, packCatalog: cat }) };
+    return { state: { view: "pack", packView: { packId: packId, idx: 0 } } };
   }
 
   if (name === "closePack") {
-    return { state: Object.assign({}, state, { view: null, packView: null }) };
+    return { state: { view: null, packView: null } };
   }
 
   if (name === "themeNext" || name === "themePrev") {
     if (!state.packView) return null;
-    var cat3 = Array.isArray(state.packCatalog) ? state.packCatalog : [];
+    var cat3 = (await catalogoLocal()) || [];
     var pk3 = packDeCatalogo(cat3, state.packView.packId);
     if (!pk3 || !pk3.themes || !pk3.themes.length) return null;
     var ix3 = state.packView.idx || 0;
     ix3 = name === "themeNext" ? (ix3 + 1) % pk3.themes.length : (ix3 - 1 + pk3.themes.length) % pk3.themes.length;
-    return { state: Object.assign({}, state, { packView: { packId: pk3.id, idx: ix3 } }) };
+    return { state: { packView: { packId: pk3.id, idx: ix3 } } };
   }
 
   if (name === "recatalog") {
-    /* v1.3.0 «LA DESPENSA VENCIDA SIRVE»: el catálogo que el teléfono ya
-     * guardó alguna vez se sirve AL INSTANTE (aunque esté vencido) —
-     * portadas sin esperar la red, que era lo que el usuario pedía — y
-     * el refresco por red corre EN SEGUNDO PLANO para la próxima vez
-     * (cargarCatalogo ya lo guarda en storage al aterrizar). Si no hay
-     * caché, la ruta con red y mensaje veraz de la 1.0.9. */
-    var catVieja = null;
-    try {
-      var rawV = await kino.storage.get(CAT_KEY);
-      if (rawV) {
-        var cv = typeof rawV === "string" ? JSON.parse(rawV) : rawV;
-        if (cv && Array.isArray(cv.packs) && cv.packs.length) catVieja = cv;
-      }
-    } catch (_) { catVieja = null; }
+    /* v1.3.0 «LA DESPENSA VENCIDA SIRVE» + v2.2.0: el catálogo guardado
+     * en el teléfono se sirve AL INSTANTE (aunque esté vencido) y el
+     * refresco por red corre EN SEGUNDO PLANO; la pantalla relee el
+     * storage y las portadas aparecen solas. El parche solo lleva el
+     * mensaje: el catálogo (50 KB) JAMÁS viaja en el estado. */
+    var catVieja = await catalogoLocal();
     if (catVieja) {
       var nTemasV = 0;
-      for (var iv = 0; iv < catVieja.packs.length; iv++) nTemasV += (catVieja.packs[iv].themes || []).length;
+      for (var iv = 0; iv < catVieja.length; iv++) nTemasV += (catVieja[iv].themes || []).length;
       var msgV = "";
       if (nTemasV > 0) {
         msgV = isEs ? "Portadas desde la memoria del teléfono (" + nTemasV + " temas) · actualizando en segundo plano" : "Covers from phone storage (" + nTemasV + " themes) · refreshing in background";
       } else {
         msgV = isEs ? "El catálogo guardado vino vacío · revisa tu internet y reintenta" : "The stored catalog came empty · check your connection and retry";
       }
-      cargarCatalogo(true).then(function () { /* el fresco queda guardado para la próxima */ }).catch(function () { });
-      // v2.0.0: los creadores se sirven de la memoria local al instante
-      // y se refrescan en segundo plano para la próxima.
-      var creadV = null;
-      try { creadV = creadoresDeCache(await kino.storage.get(CREAD_KEY)); } catch (_) { creadV = null; }
+      cargarCatalogo(true).then(function () { }).catch(function () { });
       cargarCreadores(true).then(function () { }).catch(function () { });
-      return { state: Object.assign({}, state, { packCatalog: catVieja.packs, creadores: creadV, catalogLoading: false, catalogMsg: msgV }) };
+      return { state: { catalogLoading: false, catalogMsg: msgV } };
     }
     var cat4 = null;
     try { cat4 = await cargarCatalogo(true); } catch (_) { cat4 = null; }
-    var cread4 = null;
-    try { cread4 = await cargarCreadores(true); } catch (_) { cread4 = null; }
+    try { await cargarCreadores(true); } catch (_) { }
     var msg4 = "";
     if (Array.isArray(cat4) && cat4.length) {
       var nTemas = 0;
@@ -1178,35 +1290,38 @@ var init = {
     } else {
       msg4 = isEs ? "No se pudo leer el catálogo · revisa tu internet y reintenta" : "Could not read catalog · check your connection and retry";
     }
-    return { state: Object.assign({}, state, { packCatalog: cat4, creadores: cread4, catalogLoading: false, catalogMsg: msg4 }) };
+    return { state: { catalogLoading: false, catalogMsg: msg4 } };
   }
 
   if (name === "toggleFav") {
     var post = state.detailPost;
     if (!post) return null;
-    var favs2 = Array.isArray(state.favorites) ? state.favorites.slice() : [];
+    var favs2 = await loadList(FAV_KEY);
     if (isFav(favs2, post)) {
       favs2 = favs2.filter(function (f) { return postKey(f) !== postKey(post); });
     } else {
       favs2.unshift(post);
     }
-    favs2 = await saveList(FAV_KEY, favs2, MAX_FAV);
+    await saveList(FAV_KEY, favs2, MAX_FAV);
     return {
-      state: Object.assign({}, state, { favorites: favs2 }),
+      state: { favTick: Date.now() },
       toast: isEs ? "Favoritos actualizados" : "Favorites updated",
+      toastEn: "Favorites updated",
     };
   }
 
 
   if (name === "nextImg" || name === "prevImg") {
-    var lista2 = state.uiTab === "favorites" ? (state.favorites || []) : (state.uiTab === "history" ? (state.history || []) : (state.posts || []));
+    var lista2 = state.uiTab === "favorites"
+      ? await loadList(FAV_KEY)
+      : (state.uiTab === "history" ? await loadList(HIST_KEY) : ((await loadPosts()) || { posts: [] }).posts);
     var p2 = state.detailPost;
     if (!p2 || !lista2.length) return null;
     var ix = -1;
     for (var k = 0; k < lista2.length; k++) { if (postKey(lista2[k]) === postKey(p2)) { ix = k; break; } }
     if (ix < 0) ix = 0;
     ix = name === "nextImg" ? (ix + 1) % lista2.length : (ix - 1 + lista2.length) % lista2.length;
-    return { state: Object.assign({}, state, { detailPost: lista2[ix] }) };
+    return { state: { detailPost: lista2[ix] } };
   }
 
   if (name === "shareImg") {
@@ -1216,13 +1331,37 @@ var init = {
   if (name === "tagTap") {
     var q2 = normalizeQuery(arg || "");
     if (!q2) return null;
-    var ns = Object.assign({}, state, { view: null, detailPost: null, uiTab: "browse", query: q2, page: 0, posts: [], loading: true, error: null });
-    var r2 = await fetchPosts(ns);
-    ns.posts = r2.posts;
-    ns.error = r2.error;
-    ns.hasMore = r2.hasMore;
-    ns.loading = false;
-    return { state: ns };
+    await refrescarBodega({ query: q2 });
+    return { state: { uiTab: "browse", query: q2, page: 0, loading: false, error: null, view: null, detailPost: null, masMsg: null } };
+  }
+
+  // ---------- v2.2.0: MIS TEMAS ----------
+
+  if (name === "usarTema") {
+    // El data del tema viaja en la RESPUESTA a la pulsación (permitido
+    // por las reglas de Kino); el onPressed del nodo solo pide el
+    // evento. Además el tema queda registrado en «Mis temas» del
+    // teléfono de quien lo crea.
+    var infoT = null;
+    try { infoT = typeof arg === "string" ? JSON.parse(arg) : arg; } catch (_) { infoT = null; }
+    var payloadT = infoT && infoT.payload;
+    if (!payloadT || !payloadT.image || !payloadT.image.url) {
+      return { toast: isEs ? "Esa imagen no se pudo convertir en tema" : "That image could not become a theme", toastEn: "That image could not become a theme" };
+    }
+    await registrarTema({
+      id: "m" + Date.now(),
+      nombre: payloadT.name || "Tema",
+      url: payloadT.image.url,
+      tipo: infoT.tipo === "pack" ? "pack" : "imagen",
+      colors: payloadT.colors || null,
+      at: Date.now(),
+    });
+    return { go: { applyImageTheme: payloadT }, toast: isEs ? "Tema guardado en Mis temas" : "Theme saved to My themes", toastEn: "Theme saved to My themes" };
+  }
+
+  if (name === "quitarTema") {
+    try { await quitarTemaDe(String(arg || "")); } catch (_) { }
+    return { state: { misTick: Date.now() }, toast: isEs ? "Tema quitado de Mis temas" : "Theme removed from My themes", toastEn: "Theme removed from My themes" };
   }
 
   return null;
