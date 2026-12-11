@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.8.0";
+const VERSION = "2.9.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -510,6 +510,47 @@ function comboAuto(semilla) {
   return { accent: c[1], background: c[2], textPrimary: c[3] };
 }
 
+// v2.9.0 «AÉREO TOTAL»: applyImageTheme acepta CUALQUIER rol de color de
+// los temas (los tokens colors.* por nombre suelto). Los packs pintan la
+// barra de abajo porque mandan los 12; Gallery solo mandaba 3. De 3 roles
+// sacamos los 12: superficies y riel desde el fondo, contornos desde el
+// acento, onAccent negro o blanco según contraste. Lo que la persona no
+// eligió va con los estándar de Kino.
+function mezclaHex(h1, h2, t) {
+  var p = function (h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; };
+  var a = p(h1), b = p(h2);
+  var x = function (v) { var s = Math.round(v).toString(16); return s.length < 2 ? "0" + s : s; };
+  return "#" + x(a[0] + (b[0] - a[0]) * t) + x(a[1] + (b[1] - a[1]) * t) + x(a[2] + (b[2] - a[2]) * t);
+}
+function lumHex(hex) {
+  var c = parseInt(hex.slice(1), 16);
+  var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f((c >> 16) & 255) + 0.7152 * f((c >> 8) & 255) + 0.0722 * f(c & 255);
+}
+function contrasteHex(h1, h2) {
+  var l1 = lumHex(h1), l2 = lumHex(h2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+function expandirColores(sel) {
+  sel = sel || {};
+  var a = sel.accent || "#E50914";
+  var f = sel.background || "#0E0E0E";
+  var t = sel.textPrimary || "#F5F5F5";
+  var negro = "#000000";
+  var onA = contrasteHex(negro, a) >= contrasteHex("#FFFFFF", a) ? negro : "#FFFFFF";
+  return {
+    accent: a, onAccent: onA, background: f,
+    surface: mezclaHex(f, "#FFFFFF", 0.05),
+    surfaceHigh: mezclaHex(f, "#FFFFFF", 0.10),
+    railPanel: mezclaHex(f, negro, 0.5),
+    textPrimary: t, textSecondary: mezclaHex(t, f, 0.25),
+    focus: mezclaHex(a, "#FFFFFF", 0.2),
+    onFocus: negro,
+    outline: mezclaHex(a, f, 0.55),
+    border: mezclaHex(a, f, 0.68),
+  };
+}
+
 // ---------- LA TIENDA: catálogo real de los packs ----------
 
 // Lee el manifiesto de un pack en GitHub y lo convierte en tarjetas de
@@ -935,7 +976,7 @@ function misTemasView(mis, isEs, state, activeTheme) {
     }
     kidsCard.push({ type: "Text", text: tipoTxt + (fechaTxt ? " · " + fechaTxt : "") + resumenCol, style: "caption", color: "muted" });
     var payloadMis = { name: m.nombre || "Tema", image: { url: m.url }, fit: "cover", dim: 0.35 };
-    if (m.colors) payloadMis.colors = m.colors;
+    payloadMis.colors = expandirColores(m.colors || comboAuto(m.url));
     kidsCard.push({
       type: "ElevatedButton",
       labelText: isEs ? "Usar como tema" : "Use as theme", labelTextEn: "Use as theme",
@@ -1132,8 +1173,8 @@ async function screenInterna({ state, lang, activeTheme }) {
       // elegante por su cuenta (el mismo para la misma imagen) en vez del
       // verde apagado que Kino deriva de la foto. «De la imagen (Kino)»
       // devuelve el mando a Kino.
-      if (colImg) payloadTema.colors = colImg;
-      else if (!state.imgColores || !state.imgColores.deriva) payloadTema.colors = comboAuto(p.md5 || p.id || payloadTema.image.url);
+      if (colImg) payloadTema.colors = expandirColores(colImg);
+      else if (!state.imgColores || !state.imgColores.deriva) payloadTema.colors = expandirColores(comboAuto(p.md5 || p.id || payloadTema.image.url));
       detailKids.push({ type: "Text", text: isEs ? "Colores del tema" : "Theme colors", style: "caption", color: "muted" });
       detailKids.push({ type: "Text", text: isEs ? "Si no eliges nada, Gallery elige un combo elegante (el mismo para la misma imagen). Toca «De la imagen (Kino)» para volver a dejar que Kino la derive." : "Pick nothing and Gallery picks an elegant combo (the same for the same image). Tap From image (Kino) to let Kino derive it again.", style: "caption", color: "muted" });
       detailKids.push({ type: "Text", text: isEs ? "El fondo de Kino va siempre oscuro: por eso el Fondo solo traje oscuros." : "Kino's background is always dark: that is why Fondo only has dark colors.", style: "caption", color: "muted" });
