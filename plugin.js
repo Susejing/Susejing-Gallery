@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.3.0";
+const VERSION = "2.3.1";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -42,10 +42,26 @@ const MAX_MIS = 60;
 // v2.3.0 «LOS COLORES TUYOS»: paleta fija para pintar cada rol del tema
 // a gusto (Acento / Fondo / Texto). Ninguno elegido → Kino deriva la
 // paleta de la imagen, como siempre.
-const PALETA = [
-  ["Rojo", "#FF5252"], ["Rosa", "#FF80AB"], ["Morado", "#B388FF"], ["Azul", "#8EC5FF"], ["Cian", "#84FFFF"],
-  ["Verde", "#69F0AE"], ["Ámbar", "#FFD740"], ["Naranja", "#FFAB40"], ["Blanco", "#FFFFFF"], ["Negro", "#212121"],
+// v2.3.1 «EL ROJO QUE SÍ»: Kino descarta en silencio (PluginPalette, las
+// mismas reglas del sdk/palette.mjs del archivo de plugins) cualquier
+// color que: (a) esté a menos de ΔE 25 del rojo de Kino #E50914 (el Rojo
+// #FF5252 caía: ΔE 23.2), (b) de Fondo sea claro (luminancia > 0.05 — el
+// fondo de Kino SIEMPRE es oscuro), o (c) de Texto tenga contraste < 4.5
+// con el fondo. Ahora cada rol solo ofrece colores que SOBREVIVEN a las
+// tres reglas: lo que eliges es lo que se aplica.
+const PALETA_ACCENT = [
+  ["Rojo", "#FF7961"], ["Rosa", "#FF80AB"], ["Morado", "#B388FF"], ["Azul", "#8EC5FF"], ["Cian", "#84FFFF"],
+  ["Verde", "#69F0AE"], ["Ámbar", "#FFD740"], ["Naranja", "#FFAB40"], ["Lima", "#CCFF90"], ["Blanco", "#FFFFFF"],
 ];
+const PALETA_FONDO = [
+  ["Negro", "#212121"], ["Carbón", "#121212"], ["Grafito", "#1A1A24"], ["Azul noche", "#0D1B2A"],
+  ["Verde noche", "#0E1A13"], ["Vino noche", "#1E0E13"],
+];
+const PALETA_TEXTO = [
+  ["Blanco", "#FFFFFF"], ["Hueso", "#F5F0E8"], ["Cian", "#84FFFF"], ["Verde", "#69F0AE"],
+  ["Ámbar", "#FFD740"], ["Azul", "#8EC5FF"], ["Rosa", "#FF80AB"], ["Lavanda", "#D0BCFF"],
+];
+const PALETAS = { accent: PALETA_ACCENT, background: PALETA_FONDO, textPrimary: PALETA_TEXTO };
 const ROLES = [["accent", "Acento"], ["background", "Fondo"], ["textPrimary", "Texto"]];
 
 // EL PLANO FIJO: si creators.json no llega (sin internet, repo caído),
@@ -371,7 +387,7 @@ async function catalogoLocal() {
 }
 
 // v2.3.0 «LOS COLORES TUYOS»: filas de botones de color para elegir el
-// Acento / Fondo / Texto de un tema desde la PALETA. Un toque elige, otro
+// Acento / Fondo / Texto de la paleta de su rol. Un toque elige, otro
 // toque igual lo quita (Ninguno → Kino deriva la paleta de la imagen).
 // sel = {accent?, background?, textPrimary?}; ctx = "img" o "mis:<id>".
 function filasColores(sel, isEs, ctx) {
@@ -379,18 +395,21 @@ function filasColores(sel, isEs, ctx) {
   var kids = [];
   for (var r = 0; r < ROLES.length; r++) {
     var rol = ROLES[r][0], rolTxt = ROLES[r][1];
+    var pal = PALETAS[rol] || [];
     kids.push({ type: "Text", text: rolTxt + (sel[rol] ? ": " + nombreDeColor(sel[rol]) : (isEs ? ": none" : ": ninguno")), style: "caption", color: "muted" });
-    for (var f = 0; f < PALETA.length; f += 5) {
+    // v2.3.1: filas de 4 — con 5, «Ámbar/Naranja/Blanco/Negro» desbordaba
+    // la fila en el teléfono y el último chip se recortaba (se veía vacío).
+    for (var f = 0; f < pal.length; f += 4) {
       var fila = [];
-      for (var b = f; b < Math.min(f + 5, PALETA.length); b++) {
-        var hex = PALETA[b][1];
+      for (var b = f; b < Math.min(f + 4, pal.length); b++) {
+        var hex = pal[b][1];
         var activo = sel[rol] === hex;
         fila.push({
           type: "Button",
           key: "col_" + rol + "_" + b,
           variant: activo ? "primary" : "secondary",
-          labelText: PALETA[b][0],
-          labelTextEn: PALETA[b][0],
+          labelText: pal[b][0],
+          labelTextEn: pal[b][0],
           onPressed: { event: "colorTema", arg: JSON.stringify({ rol: rol, hex: activo ? null : hex, ctx: ctx }) },
         });
       }
@@ -400,7 +419,11 @@ function filasColores(sel, isEs, ctx) {
   return kids;
 }
 function nombreDeColor(hex) {
-  for (var i = 0; i < PALETA.length; i++) if (PALETA[i][1] === hex) return PALETA[i][0];
+  var roles = ["accent", "background", "textPrimary"];
+  for (var r = 0; r < roles.length; r++) {
+    var pal = PALETAS[roles[r]] || [];
+    for (var i = 0; i < pal.length; i++) if (pal[i][1] === hex) return pal[i][0];
+  }
   return hex;
 }
 // Recorta la selección a roles válidos con hex #RRGGBB (o null).
@@ -994,6 +1017,7 @@ async function screenInterna({ state, lang }) {
       var colImg = coloresLimpios(state.imgColores);
       if (colImg) payloadTema.colors = colImg;
       detailKids.push({ type: "Text", text: isEs ? "Colores del tema (opcional)" : "Theme colors (optional)", style: "caption", color: "muted" });
+      detailKids.push({ type: "Text", text: isEs ? "El fondo de Kino va siempre oscuro: por eso el Fondo solo traje oscuros." : "Kino's background is always dark: that is why Fondo only has dark colors.", style: "caption", color: "muted" });
       detailKids = detailKids.concat(filasColores(state.imgColores, isEs, "img"));
       detailKids.push({
         type: "ElevatedButton", key: "useThemeImg",
@@ -1108,12 +1132,15 @@ async function screenInterna({ state, lang }) {
           // salta directo a la tienda de temas (pestaña Temas).
           // v2.1.1: el arg viaja DENTRO de la acción (Kino lo ignora si
           // va al lado cuando la acción es un objeto) — por eso no navega.
+          // v2.3.1: apunta a 'creadores' (LA TIENDA), no a 'packs'. Desde
+          // la 2.2.0 'packs' es Mis temas (la vitrina personal) y el chip
+          // viejo mandaba a la gente a Mis temas tocando «Creadores».
           type: "Button",
           key: "sec_creadores",
           variant: "secondary",
           labelText: isEs ? "Creadores" : "Creators",
           labelTextEn: "Creators",
-          onPressed: { event: "setTab", arg: "packs" },
+          onPressed: { event: "setTab", arg: "creadores" },
         },
       ],
     });
