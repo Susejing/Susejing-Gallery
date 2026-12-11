@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.5.0";
+const VERSION = "2.6.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -50,13 +50,13 @@ const MAX_MIS = 60;
 // con el fondo. Ahora cada rol solo ofrece colores que SOBREVIVEN a las
 // tres reglas: lo que eliges es lo que se aplica.
 const PALETA_ACCENT = [
-  ["Rojo", "#FF7961"], ["Rosa", "#FF80AB"], ["Morado", "#B388FF"], ["Azul", "#8EC5FF"], ["Cian", "#84FFFF"], ["Verde", "#69F0AE"], ["Ámbar", "#FFD740"], ["Naranja", "#FFAB40"], ["Lima", "#CCFF90"], ["Blanco", "#FFFFFF"], ["Turquesa", "#64FFDA"], ["Lavanda", "#D0BCFF"], ["Celeste", "#80D8FF"], ["Menta", "#B9F6CA"], ["Mora", "#EA80FC"], ["Dorado", "#FFC400"], ["Melón", "#FF8A65"], ["Fucsia", "#FF4081"]
+  ["Rojo coral", "#FF7961"], ["Rosa", "#FF80AB"], ["Morado", "#B388FF"], ["Azul cielo", "#8EC5FF"], ["Cian hielo", "#84FFFF"], ["Verde", "#69F0AE"], ["Ámbar", "#FFD740"], ["Naranja", "#FFAB40"], ["Lima", "#CCFF90"], ["Blanco", "#FFFFFF"], ["Fucsia", "#FF4081"], ["Rosa vivo", "#FF4D94"], ["Morado vivo", "#D500F9"], ["Púrpura", "#AA00FF"], ["Lavanda", "#D0BCFF"], ["Azul oscuro", "#2962FF"], ["Azul", "#2979FF"], ["Azul claro", "#448AFF"], ["Celeste", "#40C4FF"], ["Cian vivo", "#00E5FF"], ["Turquesa", "#1DE9B6"], ["Menta", "#00E676"], ["Verde vivo", "#00E676"], ["Lima vivo", "#C6FF00"], ["Amarillo", "#FFEA00"], ["Dorado", "#FFC400"], ["Naranja vivo", "#FF9100"], ["Coral", "#FF6E40"], ["Salmón", "#FF8A65"]
 ];
 const PALETA_FONDO = [
-  ["Negro", "#212121"], ["Carbón", "#121212"], ["Grafito", "#1A1A24"], ["Azul noche", "#0D1B2A"], ["Verde noche", "#0E1A13"], ["Vino noche", "#1E0E13"], ["Azul profundo", "#0A1622"], ["Púrpura noche", "#130E1C"], ["Marrón noche", "#161009"], ["Gris topo", "#1B1812"], ["Mora", "#150F1A"], ["Abeto", "#0B1410"], ["Petróleo", "#08181A"], ["Café noche", "#171008"]
+  ["Negro", "#212121"], ["Carbón", "#121212"], ["Grafito", "#1A1A24"], ["Azul noche", "#0D1B2A"], ["Verde noche", "#0E1A13"], ["Vino noche", "#1E0E13"], ["Azul profundo", "#0A1622"], ["Púrpura noche", "#130E1C"], ["Marrón noche", "#161009"], ["Gris topo", "#1B1812"], ["Mora", "#150F1A"], ["Abeto", "#0B1410"], ["Petróleo", "#08181A"], ["Café noche", "#171008"], ["Azul eléctrico", "#040E2A"], ["Morado intenso", "#12082A"], ["Rosa noche", "#20081A"], ["Rojo noche", "#1C0606"], ["Esmeralda noche", "#02180F"], ["Cian noche", "#031C24"]
 ];
 const PALETA_TEXTO = [
-  ["Blanco", "#FFFFFF"], ["Hueso", "#F5F0E8"], ["Cian", "#84FFFF"], ["Verde", "#69F0AE"], ["Ámbar", "#FFD740"], ["Azul", "#8EC5FF"], ["Rosa", "#FF80AB"], ["Lavanda", "#D0BCFF"], ["Crema", "#FFF8E1"], ["Durazno", "#FFE0B2"], ["Celeste pálido", "#E1F5FE"], ["Perla", "#E0E0E0"], ["Menta clara", "#C8FAD6"], ["Arena", "#EFEBE9"]
+  ["Blanco", "#FFFFFF"], ["Hueso", "#F5F0E8"], ["Cian", "#84FFFF"], ["Verde", "#69F0AE"], ["Ámbar", "#FFD740"], ["Azul", "#8EC5FF"], ["Rosa", "#FF80AB"], ["Lavanda", "#D0BCFF"], ["Crema", "#FFF8E1"], ["Durazno", "#FFE0B2"], ["Celeste pálido", "#E1F5FE"], ["Perla", "#E0E0E0"], ["Menta clara", "#C8FAD6"], ["Arena", "#EFEBE9"], ["Mantequilla", "#FFF59D"], ["Cielo", "#B3E5FC"], ["Rosa chicle", "#FFB3D9"], ["Aguamarina", "#7FFFE0"], ["Lavanda claro", "#E6CEFF"]
 ];
 const PALETAS = { accent: PALETA_ACCENT, background: PALETA_FONDO, textPrimary: PALETA_TEXTO };
 const ROLES = [["accent", "Acento"], ["background", "Fondo"], ["textPrimary", "Texto"]];
@@ -266,7 +266,10 @@ function normalizePosts(sourceId, data) {
       var aHttps = function (u) { var s = String(u || ""); return s.indexOf("//") === 0 ? "https:" + s : s; };
       var small = aHttps(sinDoble(p.small_preview));
       var big = aHttps(sinDoble(p.big_preview));
-      var file = parte && ext ? "https://oimages.anime-pictures.net/" + parte + "." + ext : (p.file_url || "");
+      // v2.6.0: el original (oimages) se queda en gris en la app (no carga
+      // sin referer del sitio); el preview grande (_bp) sí carga. Va como
+      // file para el detalle, Guardar imagen y Usar como tema.
+      var file = parte ? (big.indexOf("https://") === 0 ? big : "https://opreviews.anime-pictures.net/" + parte + "_bp.png") : (p.file_url || "");
       var preview = parte ? "https://opreviews.anime-pictures.net/" + parte + "_sp.png" : "";
       var sample = parte ? "https://opreviews.anime-pictures.net/" + parte + "_bp.png" : "";
       if (small.indexOf("https://") === 0) preview = small;
@@ -937,7 +940,7 @@ function logosKids(isEs, activeTheme) {
   kids.push({
     type: "Text",
     text: isEs
-      ? "Un toque y Kino cambia el logo de arriba (no toca tus colores). Si aplicas un tema desde una imagen, Kino pone el suyo otra vez: regresa aquí. ¿Solo ves «Logo original de Kino»? Cierra Kino del todo y ábrelo de nuevo: la lista de logos se carga al reiniciar."
+      ? "Un toque y Kino cambia el logo de arriba (no toca tus colores). Si aplicas un tema desde una imagen, Kino pone el suyo otra vez: regresa aquí. ¿Solo ves «Logo original de Kino»? Cierra Kino del todo y ábrelo de nuevo: la lista de logos se carga al reiniciar. También puedes mirarlos en Ajustes ▸ Apariencia, en la sección de Susejing Gallery."
       : "One tap and Kino swaps the top logo (your colors stay). If you apply a theme from an image, Kino puts its own back: come back here. Only seeing 'Kino\'s original logo'? Close Kino fully and reopen: the logo list loads on restart.",
     style: "caption",
     color: "muted",
@@ -1378,7 +1381,10 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
   }
 
   if (name === "search") {
-    var q = normalizeQuery(arg || "");
+    // v2.6.0 «EL TEXTO QUE VIAJA EN VALUE»: la guía de Kino es clara, el
+    // texto tecleado llega en `value` (no en `arg`); leer solo arg
+    // buscaba siempre la cadena vacía y por eso «no pasaba nada».
+    var q = normalizeQuery(arg || value || (state && state.inputs && state.inputs.search) || "");
     var resSearch = await refrescarBodega({ query: q });
     return { state: { query: q, page: 0, loading: false, hasMore: resSearch.hasMore, error: resSearch.error, view: null, detailPost: null, masMsg: null } };
   }

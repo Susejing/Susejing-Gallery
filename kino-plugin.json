@@ -1,7 +1,7 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "apiVersion": 33,
   "entry": "plugin.js",
   "description": "La tienda de temas de Susejing: cada creador con su sección, portadas reales, y cualquier imagen se convierte en tu tema de Kino con un toque. Además galería multi-fuente Safe/18+ con favoritos e historial.",
@@ -50,7 +50,8 @@
     "images",
     "anime",
     "wallpaper",
-    "utilities"
+    "utilities",
+    "themes"
   ],
   "recommends": [
     "Susejing/Susejing-Themes",
@@ -167,7 +168,7 @@
           ],
           "paths": [
             {
-              "d": "M4 4h20v6h-20zM4 4h6v28h-6zM4 26h20v6h-20zM18 16h6v16h-6zM12 16h12v6h-12zM38 4h6l-7 28h-6zM38 4h6l11 28h-6zM35 23h10v6h-10zM56 4h6v22h14v6h-20zM82 4h20v6h-20zM82 4h6v28h-6zM82 15h16v6h-16zM82 26h20v6h-20zM108 4h6v28h-6zM114 4h8v6h-8zM122 4h6v11h-6zM116 15h12v6h-12zM119 21h6l3 11h-7zM141 4h6v28h-6zM168 4h6l-7 28h-6zM168 4h6l11 28h-6zM165 23h10v6h-10z",
+              "d": "M 4 4 h 20 v 6 h -20 z M 4 4 h 6 v 28 h -6 z M 4 26 h 20 v 6 h -20 z M 18 16 h 6 v 16 h -6 z M 12 16 h 12 v 6 h -12 z M 38 4 h 6 l -7 28 h -6 z M 38 4 h 6 l 11 28 h -6 z M 35 23 h 10 v 6 h -10 z M 56 4 h 6 v 22 h 14 v 6 h -20 z M 82 4 h 20 v 6 h -20 z M 82 4 h 6 v 28 h -6 z M 82 15 h 16 v 6 h -16 z M 82 26 h 20 v 6 h -20 z M 108 4 h 6 v 28 h -6 z M 114 4 h 8 v 6 h -8 z M 122 4 h 6 v 11 h -6 z M 116 15 h 12 v 6 h -12 z M 119 21 h 6 l 3 11 h -7 z M 141 4 h 6 v 28 h -6 z M 168 4 h 6 l -7 28 h -6 z M 168 4 h 6 l 11 28 h -6 z M 165 23 h 10 v 6 h -10 z",
               "fill": "accent"
             }
           ]
@@ -179,7 +180,7 @@
           ],
           "paths": [
             {
-              "d": "M8 4h20v6h-20zM8 4h6v28h-6zM8 26h20v6h-20zM22 16h6v16h-6zM16 16h12v6h-12z",
+              "d": "M 8 4 h 20 v 6 h -20 z M 8 4 h 6 v 28 h -6 z M 8 26 h 20 v 6 h -20 z M 22 16 h 6 v 16 h -6 z M 16 16 h 12 v 6 h -12 z",
               "fill": "accent"
             }
           ]
@@ -200,7 +201,7 @@
           ],
           "paths": [
             {
-              "d": "M4 4h20v6h-20zM4 4h6v28h-6zM4 26h20v6h-20zM18 4h6v11h-6zM18 21h6v11h-6zM37 4h6v28h-6zM56 4h6v28h-6zM70 4h6v28h-6zM62 4h6l8 20v8h-6l-8 -20zM82 4h20v6h-20zM82 4h6v28h-6zM82 15h16v6h-16zM82 26h20v6h-20z",
+              "d": "M 4 4 h 20 v 6 h -20 z M 4 4 h 6 v 28 h -6 z M 4 26 h 20 v 6 h -20 z M 18 4 h 6 v 11 h -6 z M 18 21 h 6 v 11 h -6 z M 37 4 h 6 v 28 h -6 z M 56 4 h 6 v 28 h -6 z M 70 4 h 6 v 28 h -6 z M 62 4 h 6 l 8 20 v 8 h -6 l -8 -20 z M 82 4 h 20 v 6 h -20 z M 82 4 h 6 v 28 h -6 z M 82 15 h 16 v 6 h -16 z M 82 26 h 20 v 6 h -20 z",
               "fill": "textPrimary"
             }
           ]
@@ -217,7 +218,7 @@
         "decor": {
           "paths": [
             {
-              "d": "M0 -25C-30 -55-50 -15 0 25C50 -15 30 -55 0 -25Z",
+              "d": "M 0 -25 C -30 -55 -50 -15 0 25 C 50 -15 30 -55 0 -25 Z",
               "fill": "#E50914"
             }
           ]
@@ -234,7 +235,7 @@
         "decor": {
           "paths": [
             {
-              "d": "M0 -55L13 -17L52 -17L21 6L32 44L0 21L-32 44L-21 6L-52 -17L-13 -17Z",
+              "d": "M 0 -55 L 13 -17 L 52 -17 L 21 6 L 32 44 L 0 21 L -32 44 L -21 6 L -52 -17 L -13 -17 Z",
               "fill": "#FFD740"
             }
           ]
@@ -251,7 +252,7 @@
         "decor": {
           "paths": [
             {
-              "d": "M0 -52L38 0L0 52L-38 0Z",
+              "d": "M 0 -52 L 38 0 L 0 52 L -38 0 Z",
               "fill": "#84FFFF"
             }
           ]
@@ -268,7 +269,7 @@
         "decor": {
           "paths": [
             {
-              "d": "M18 -50A52 52 0 1 0 18 50A42 42 0 1 1 18 -50Z",
+              "d": "M 18 -50 A 52 52 0 1 0 18 50 A 42 42 0 1 1 18 -50 Z",
               "fill": "#D0BCFF"
             }
           ]
@@ -285,7 +286,7 @@
         "decor": {
           "paths": [
             {
-              "d": "M15 -52L-30 8L-5 8L-15 52L30 -12L5 -12Z",
+              "d": "M 15 -52 L -30 8 L -5 8 L -15 52 L 30 -12 L 5 -12 Z",
               "fill": "#CCFF90"
             }
           ]
@@ -302,7 +303,7 @@
         "decor": {
           "paths": [
             {
-              "d": "M0 -52L12 -12L52 0L12 12L0 52L-12 12L-52 0L-12 -12Z",
+              "d": "M 0 -52 L 12 -12 L 52 0 L 12 12 L 0 52 L -12 12 L -52 0 L -12 -12 Z",
               "fill": "#F5F5F5"
             }
           ]
