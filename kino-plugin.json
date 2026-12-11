@@ -1,7 +1,7 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "apiVersion": 33,
   "entry": "plugin.js",
   "description": "La tienda de temas de Susejing: cada creador con su sección, portadas reales, y cualquier imagen se convierte en tu tema de Kino con un toque. Además galería multi-fuente Safe/18+ con favoritos e historial.",
@@ -149,5 +149,163 @@
     }
   ],
   "visualBrowser": true,
-  "icon": "icon.png"
+  "icon": "icon.png",
+  "appThemes": [
+    {
+      "id": "galeria-logo",
+      "name": {
+        "es": "Galería (logo)",
+        "en": "Gallery (logo)"
+      },
+      "logo": {
+        "wordmark": {
+          "size": [
+            184,
+            36
+          ],
+          "paths": [
+            {
+              "d": "M4 4h20v6h-20zM4 4h6v28h-6zM4 26h20v6h-20zM18 16h6v16h-6zM12 16h12v6h-12zM38 4h6l-7 28h-6zM38 4h6l11 28h-6zM35 23h10v6h-10zM56 4h6v22h14v6h-20zM82 4h20v6h-20zM82 4h6v28h-6zM82 15h16v6h-16zM82 26h20v6h-20zM108 4h6v28h-6zM114 4h8v6h-8zM122 4h6v11h-6zM116 15h12v6h-12zM119 21h6l3 11h-7zM141 4h6v28h-6zM168 4h6l-7 28h-6zM168 4h6l11 28h-6zM165 23h10v6h-10z",
+              "fill": "accent"
+            }
+          ]
+        },
+        "mark": {
+          "size": [
+            36,
+            36
+          ],
+          "paths": [
+            {
+              "d": "M8 4h20v6h-20zM8 4h6v28h-6zM8 26h20v6h-20zM22 16h6v16h-6zM16 16h12v6h-12z",
+              "fill": "accent"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cine-logo",
+      "name": {
+        "es": "Cine (logo)",
+        "en": "Cinema (logo)"
+      },
+      "logo": {
+        "wordmark": {
+          "size": [
+            106,
+            36
+          ],
+          "paths": [
+            {
+              "d": "M4 4h20v6h-20zM4 4h6v28h-6zM4 26h20v6h-20zM18 4h6v11h-6zM18 21h6v11h-6zM37 4h6v28h-6zM56 4h6v28h-6zM70 4h6v28h-6zM62 4h6l8 20v8h-6l-8 -20zM82 4h20v6h-20zM82 4h6v28h-6zM82 15h16v6h-16zM82 26h20v6h-20z",
+              "fill": "textPrimary"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "corazon-logo",
+      "name": {
+        "es": "Punto corazón",
+        "en": "Heart dot"
+      },
+      "logo": {
+        "decor": {
+          "paths": [
+            {
+              "d": "M0 -25C-30 -55-50 -15 0 25C50 -15 30 -55 0 -25Z",
+              "fill": "#E50914"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "estrella-logo",
+      "name": {
+        "es": "Punto estrella",
+        "en": "Star dot"
+      },
+      "logo": {
+        "decor": {
+          "paths": [
+            {
+              "d": "M0 -55L13 -17L52 -17L21 6L32 44L0 21L-32 44L-21 6L-52 -17L-13 -17Z",
+              "fill": "#FFD740"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "diamante-logo",
+      "name": {
+        "es": "Punto diamante",
+        "en": "Diamond dot"
+      },
+      "logo": {
+        "decor": {
+          "paths": [
+            {
+              "d": "M0 -52L38 0L0 52L-38 0Z",
+              "fill": "#84FFFF"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "luna-logo",
+      "name": {
+        "es": "Punto luna",
+        "en": "Moon dot"
+      },
+      "logo": {
+        "decor": {
+          "paths": [
+            {
+              "d": "M18 -50A52 52 0 1 0 18 50A42 42 0 1 1 18 -50Z",
+              "fill": "#D0BCFF"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "rayo-logo",
+      "name": {
+        "es": "Punto rayo",
+        "en": "Bolt dot"
+      },
+      "logo": {
+        "decor": {
+          "paths": [
+            {
+              "d": "M15 -52L-30 8L-5 8L-15 52L30 -12L5 -12Z",
+              "fill": "#CCFF90"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "brillo-logo",
+      "name": {
+        "es": "Punto brillo",
+        "en": "Sparkle dot"
+      },
+      "logo": {
+        "decor": {
+          "paths": [
+            {
+              "d": "M0 -52L12 -12L52 0L12 12L0 52L-12 12L-52 0L-12 -12Z",
+              "fill": "#F5F5F5"
+            }
+          ]
+        }
+      }
+    }
+  ]
 }

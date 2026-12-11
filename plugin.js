@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.3.1";
+const VERSION = "2.4.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -63,6 +63,25 @@ const PALETA_TEXTO = [
 ];
 const PALETAS = { accent: PALETA_ACCENT, background: PALETA_FONDO, textPrimary: PALETA_TEXTO };
 const ROLES = [["accent", "Acento"], ["background", "Fondo"], ["textPrimary", "Texto"]];
+
+// v2.4.0 «EL LOGO TUYO»: temas de SOLO LOGO (declarados en el manifiesto,
+// appThemes[].logo — el mismo mecanismo de los packs NTE/ZZZ). No tocan
+// colores: solo el logo de la barra (wordmark largo, mark cuadrado para
+// la TV, o decor dibujado dentro de la «o» de kino). Cada quien los
+// activa con un toque desde Mis temas (go.useTheme). OJO: un tema
+// aplicado desde IMAGEN no puede llevar logo (applyImageTheme solo
+// acepta nombre/imagen/colores/fit/dim) — tras aplicar una imagen Kino
+// vuelve a su logo y se recupera aquí con un toque.
+const LOGOS = [
+  ["galeria-logo", "Galería"],
+  ["cine-logo", "Cine"],
+  ["corazon-logo", "Punto corazón"],
+  ["estrella-logo", "Punto estrella"],
+  ["diamante-logo", "Punto diamante"],
+  ["luna-logo", "Punto luna"],
+  ["rayo-logo", "Punto rayo"],
+  ["brillo-logo", "Punto brillo"],
+];
 
 // EL PLANO FIJO: si creators.json no llega (sin internet, repo caído),
 // la tienda SE AGRUPA IGUAL con este respaldo. Mismos creadores, mismo
@@ -812,7 +831,7 @@ function goTemaDe(p) {
 // v2.3.0: recibe state — cada tarjeta gana «Colores» (renombrar el tema
 // y pintar Acento/Fondo/Texto de la paleta, o dejarlos en Ninguno para
 // que Kino derive la paleta de la imagen).
-function misTemasView(mis, isEs, state) {
+function misTemasView(mis, isEs, state, activeTheme) {
   state = state || {};
   var kids = [];
   kids.push({ type: "Text", text: isEs ? "Mis temas" : "My themes", style: "title" });
@@ -839,7 +858,7 @@ function misTemasView(mis, isEs, state) {
       labelTextEn: "Go to Browse",
       onPressed: { event: "setTab", arg: "browse" },
     });
-    return kids;
+    return kids.concat(logosKids(isEs, activeTheme));
   }
   kids.push({ type: "Text", text: mis.length + (isEs ? " temas tuyos" : " of your themes"), style: "caption", color: "muted" });
   mis.forEach(function (m, i) {
@@ -886,6 +905,42 @@ function misTemasView(mis, isEs, state) {
       ] });
     }
     kids.push({ type: "Card", key: "misCard_" + (m.id || ("m" + i)), children: [{ type: "Column", padding: 12, gap: 8, children: kidsCard }] });
+  });
+  return kids.concat(logosKids(isEs, activeTheme));
+}
+
+// v2.4.0 «EL LOGO TUYO»: un toque cambia el logo de la barra (go.useTheme
+// con el id de un tema de logo de ESTE plugin; Kino lo exige así). El
+// botón activo se resalta con activeTheme, que Kino manda a screen().
+// «Logo original de Kino» manda theme null (válido mientras un tema de
+// este plugin esté activo — si no, ya se está viendo el original).
+function logosKids(isEs, activeTheme) {
+  var kids = [];
+  kids.push({ type: "Text", text: isEs ? "Logo de la barra" : "Bar logo", style: "h3" });
+  kids.push({
+    type: "Text",
+    text: isEs
+      ? "Un toque y Kino cambia el logo de arriba (no toca tus colores). Si aplicas un tema desde una imagen, Kino pone el suyo otra vez: regresa aquí."
+      : "One tap and Kino swaps the top logo (your colors stay). If you apply a theme from an image, Kino puts its own back: come back here.",
+    style: "caption",
+    color: "muted",
+  });
+  LOGOS.forEach(function (lg) {
+    var activo = activeTheme === lg[0];
+    kids.push({
+      type: activo ? "ElevatedButton" : "OutlinedButton",
+      key: "logo_" + lg[0],
+      labelText: (activo ? "\u2713 " : "") + lg[1],
+      labelTextEn: (activo ? "\u2713 " : "") + lg[1],
+      onPressed: { go: { useTheme: { theme: lg[0] } } },
+    });
+  });
+  kids.push({
+    type: activeTheme ? "OutlinedButton" : "ElevatedButton",
+    key: "logo_kino_original",
+    labelText: isEs ? "Logo original de Kino" : "Kino's original logo",
+    labelTextEn: "Kino's original logo",
+    onPressed: { go: { useTheme: { theme: null } } },
   });
   return kids;
 }
@@ -937,7 +992,7 @@ export async function screen(ev) {
     };
   }
 }
-async function screenInterna({ state, lang }) {
+async function screenInterna({ state, lang, activeTheme }) {
   if (state && state.diagEvento) {
     return { type: "Scaffold",
       appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: "Diagnóstico Gallery",
@@ -1101,7 +1156,7 @@ async function screenInterna({ state, lang }) {
     // v2.2.0 «MIS TEMAS»: la vitrina personal. Los temas que cada
     // persona crea con «Usar como tema» quedan SOLO en su teléfono.
     var mis = await loadList(MIS_KEY);
-    body = body.concat(misTemasView(mis, isEs, state));
+    body = body.concat(misTemasView(mis, isEs, state, activeTheme));
   } else if (tab === "favorites") {
     body.push({ type: "Text", text: isEs ? "Favoritos" : "Favorites", style: "title" });
     body = body.concat(postGrid(favs, isEs, false));
