@@ -1,7 +1,7 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "apiVersion": 33,
   "entry": "plugin.js",
   "description": "La tienda de temas de Susejing: cada creador con su sección, portadas reales, y cualquier imagen se convierte en tu tema de Kino con un toque. Además galería multi-fuente Safe/18+ con favoritos e historial.",
@@ -185,6 +185,23 @@
             }
           ]
         }
+      },
+      "colors": {
+        "accent": "#E50914",
+        "onAccent": "#FFFFFF",
+        "background": "#0E0E0E",
+        "surface": "#181818",
+        "surfaceHigh": "#242424",
+        "textPrimary": "#F5F5F5",
+        "textSecondary": "#B3B3B3",
+        "focus": "#FFFFFF",
+        "onFocus": "#000000"
+      },
+      "background": {
+        "type": "solid",
+        "colors": [
+          "#0E0E0E"
+        ]
       }
     },
     {
@@ -206,6 +223,23 @@
             }
           ]
         }
+      },
+      "colors": {
+        "accent": "#E50914",
+        "onAccent": "#FFFFFF",
+        "background": "#0E0E0E",
+        "surface": "#181818",
+        "surfaceHigh": "#242424",
+        "textPrimary": "#F5F5F5",
+        "textSecondary": "#B3B3B3",
+        "focus": "#FFFFFF",
+        "onFocus": "#000000"
+      },
+      "background": {
+        "type": "solid",
+        "colors": [
+          "#0E0E0E"
+        ]
       }
     },
     {
@@ -223,6 +257,23 @@
             }
           ]
         }
+      },
+      "colors": {
+        "accent": "#E50914",
+        "onAccent": "#FFFFFF",
+        "background": "#0E0E0E",
+        "surface": "#181818",
+        "surfaceHigh": "#242424",
+        "textPrimary": "#F5F5F5",
+        "textSecondary": "#B3B3B3",
+        "focus": "#FFFFFF",
+        "onFocus": "#000000"
+      },
+      "background": {
+        "type": "solid",
+        "colors": [
+          "#0E0E0E"
+        ]
       }
     },
     {
@@ -240,6 +291,23 @@
             }
           ]
         }
+      },
+      "colors": {
+        "accent": "#E50914",
+        "onAccent": "#FFFFFF",
+        "background": "#0E0E0E",
+        "surface": "#181818",
+        "surfaceHigh": "#242424",
+        "textPrimary": "#F5F5F5",
+        "textSecondary": "#B3B3B3",
+        "focus": "#FFFFFF",
+        "onFocus": "#000000"
+      },
+      "background": {
+        "type": "solid",
+        "colors": [
+          "#0E0E0E"
+        ]
       }
     },
     {
@@ -257,6 +325,23 @@
             }
           ]
         }
+      },
+      "colors": {
+        "accent": "#E50914",
+        "onAccent": "#FFFFFF",
+        "background": "#0E0E0E",
+        "surface": "#181818",
+        "surfaceHigh": "#242424",
+        "textPrimary": "#F5F5F5",
+        "textSecondary": "#B3B3B3",
+        "focus": "#FFFFFF",
+        "onFocus": "#000000"
+      },
+      "background": {
+        "type": "solid",
+        "colors": [
+          "#0E0E0E"
+        ]
       }
     },
     {
@@ -274,6 +359,23 @@
             }
           ]
         }
+      },
+      "colors": {
+        "accent": "#E50914",
+        "onAccent": "#FFFFFF",
+        "background": "#0E0E0E",
+        "surface": "#181818",
+        "surfaceHigh": "#242424",
+        "textPrimary": "#F5F5F5",
+        "textSecondary": "#B3B3B3",
+        "focus": "#FFFFFF",
+        "onFocus": "#000000"
+      },
+      "background": {
+        "type": "solid",
+        "colors": [
+          "#0E0E0E"
+        ]
       }
     },
     {
@@ -291,6 +393,23 @@
             }
           ]
         }
+      },
+      "colors": {
+        "accent": "#E50914",
+        "onAccent": "#FFFFFF",
+        "background": "#0E0E0E",
+        "surface": "#181818",
+        "surfaceHigh": "#242424",
+        "textPrimary": "#F5F5F5",
+        "textSecondary": "#B3B3B3",
+        "focus": "#FFFFFF",
+        "onFocus": "#000000"
+      },
+      "background": {
+        "type": "solid",
+        "colors": [
+          "#0E0E0E"
+        ]
       }
     },
     {
@@ -308,6 +427,23 @@
             }
           ]
         }
+      },
+      "colors": {
+        "accent": "#E50914",
+        "onAccent": "#FFFFFF",
+        "background": "#0E0E0E",
+        "surface": "#181818",
+        "surfaceHigh": "#242424",
+        "textPrimary": "#F5F5F5",
+        "textSecondary": "#B3B3B3",
+        "focus": "#FFFFFF",
+        "onFocus": "#000000"
+      },
+      "background": {
+        "type": "solid",
+        "colors": [
+          "#0E0E0E"
+        ]
       }
     }
   ]

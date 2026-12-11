@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.6.0";
+const VERSION = "2.7.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -270,9 +270,8 @@ function normalizePosts(sourceId, data) {
       // sin referer del sitio); el preview grande (_bp) sí carga. Va como
       // file para el detalle, Guardar imagen y Usar como tema.
       var file = parte ? (big.indexOf("https://") === 0 ? big : "https://opreviews.anime-pictures.net/" + parte + "_bp.png") : (p.file_url || "");
-      var preview = parte ? "https://opreviews.anime-pictures.net/" + parte + "_sp.png" : "";
+      var preview = parte ? "https://opreviews.anime-pictures.net/" + parte + "_bp.png" : "";
       var sample = parte ? "https://opreviews.anime-pictures.net/" + parte + "_bp.png" : "";
-      if (small.indexOf("https://") === 0) preview = small;
       if (big.indexOf("https://") === 0) sample = big;
       return {
         id: String(p.id),
@@ -425,6 +424,30 @@ async function catalogoLocal() {
 function filasColores(sel, isEs, ctx) {
   sel = sel || {};
   var kids = [];
+  // v2.7.0 «LOS COMBOS LISTOS»: un toque pone Acento+Fondo+Texto a juego,
+  // como pintan los packs de la tienda (ZZZ, NTE). Evento comboColores.
+  var COMBOS = [
+    ["Fuego", "#FF6E40", "#1E0E13", "#FFF59D"],
+    ["Eléctrico", "#2979FF", "#0A1622", "#E1F5FE"],
+    ["Sakura", "#FF4D94", "#150F1A", "#FFB3D9"],
+    ["Bosque", "#00E676", "#0B1410", "#7FFFE0"],
+    ["Uva", "#AA00FF", "#12082A", "#D0BCFF"],
+    ["Oro", "#FFEA00", "#171008", "#FFF8E1"],
+  ];
+  kids.push({ type: "Text", text: isEs ? "Combos listos (un toque):" : "Ready combos (one tap):", style: "caption", color: "muted" });
+  for (var fc = 0; fc < COMBOS.length; fc += 4) {
+    var filaCx = [];
+    for (var cb = fc; cb < Math.min(fc + 4, COMBOS.length); cb++) {
+      filaCx.push({
+        type: "Button",
+        key: "combo_" + cb,
+        labelText: COMBOS[cb][0],
+        labelTextEn: COMBOS[cb][0],
+        onPressed: { event: "comboColores", arg: JSON.stringify({ ctx: ctx, a: COMBOS[cb][1], f: COMBOS[cb][2], t: COMBOS[cb][3] }) },
+      });
+    }
+    kids.push({ type: "Row", gap: 6, children: filaCx });
+  }
   for (var r = 0; r < ROLES.length; r++) {
     var rol = ROLES[r][0], rolTxt = ROLES[r][1];
     var pal = PALETAS[rol] || [];
@@ -940,8 +963,8 @@ function logosKids(isEs, activeTheme) {
   kids.push({
     type: "Text",
     text: isEs
-      ? "Un toque y Kino cambia el logo de arriba (no toca tus colores). Si aplicas un tema desde una imagen, Kino pone el suyo otra vez: regresa aquí. ¿Solo ves «Logo original de Kino»? Cierra Kino del todo y ábrelo de nuevo: la lista de logos se carga al reiniciar. También puedes mirarlos en Ajustes ▸ Apariencia, en la sección de Susejing Gallery."
-      : "One tap and Kino swaps the top logo (your colors stay). If you apply a theme from an image, Kino puts its own back: come back here. Only seeing 'Kino\'s original logo'? Close Kino fully and reopen: the logo list loads on restart.",
+      ? "Un toque y Kino cambia el logo de arriba y pone los colores estándar de Kino (luego reactivas tu tema favorito con un toque). ¿No salen los botones? Cierra Kino del todo y ábrelo de nuevo, o búscalos en Ajustes \u25b8 Apariencia."
+      : "One tap and Kino swaps the top logo and sets Kino\'s standard colors (re-activate your favourite theme any time). Buttons missing? Close Kino fully and reopen, or look for them in Settings \u25b8 Appearance.",
     style: "caption",
     color: "muted",
   });
@@ -958,8 +981,8 @@ function logosKids(isEs, activeTheme) {
   kids.push({
     type: activeTheme ? "OutlinedButton" : "ElevatedButton",
     key: "logo_kino_original",
-    labelText: isEs ? "Logo original de Kino" : "Kino's original logo",
-    labelTextEn: "Kino's original logo",
+    labelText: isEs ? "Logo original de Kino" : "Kino\'s original logo",
+    labelTextEn: "Kino\'s original logo",
     onPressed: { go: { useTheme: { theme: null } } },
   });
   return kids;
@@ -1600,6 +1623,24 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
     var patchC = {};
     patchC[esImg ? "imgColores" : "editColores"] = nextC;
     return { state: patchC };
+  }
+
+  // v2.7.0: un combo pone los tres roles a la vez (merge por llave de
+  // primer nivel: el parche lleva el objeto completo de selección).
+  if (name === "comboColores") {
+    var infoK = null;
+    try { infoK = typeof arg === "string" ? JSON.parse(arg) : arg; } catch (_) { infoK = null; }
+    if (!infoK || !infoK.ctx) return null;
+    var esImgK = infoK.ctx === "img";
+    if (!esImgK && String(infoK.ctx).indexOf("mis:") !== 0) return null;
+    var hexOkK = function (h) { return h && /^#[0-9A-Fa-f]{6}$/.test(String(h)); };
+    var nextK = {};
+    if (hexOkK(infoK.a)) nextK.accent = String(infoK.a).toUpperCase();
+    if (hexOkK(infoK.f)) nextK.background = String(infoK.f).toUpperCase();
+    if (hexOkK(infoK.t)) nextK.textPrimary = String(infoK.t).toUpperCase();
+    var patchK = {};
+    patchK[esImgK ? "imgColores" : "editColores"] = nextK;
+    return { state: patchK };
   }
 
   if (name === "editarColores") {
