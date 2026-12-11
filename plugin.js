@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.9.2";
+const VERSION = "2.9.3";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -77,7 +77,7 @@ const LOGOS = [
   ["diamante-logo", "Punto diamante"],
   ["luna-logo", "Punto luna"],
   ["rayo-logo", "Punto rayo"],
-  ["brillo-logo", "Punto brillo"],
+  ["prueba-logo", "Prueba ZZZ"],
 ];
 
 // EL PLANO FIJO: si creators.json no llega (sin internet, repo caído),

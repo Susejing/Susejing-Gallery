@@ -1,7 +1,7 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "2.9.2",
+  "version": "2.9.3",
   "apiVersion": 33,
   "entry": "plugin.js",
   "description": "La tienda de temas de Susejing: cada creador con su sección, portadas reales, y cualquier imagen se convierte en tu tema de Kino con un toque. Además galería multi-fuente Safe/18+ con favoritos e historial.",
@@ -542,39 +542,29 @@
       }
     },
     {
-      "id": "brillo-logo",
+      "id": "prueba-logo",
       "name": {
-        "es": "Punto brillo",
-        "en": "Sparkle dot"
-      },
-      "logo": {
-        "decor": {
-          "paths": [
-            {
-              "d": "M 0 -52 L 12 -12 L 52 0 L 12 12 L 0 52 L -12 12 L -52 0 L -12 -12 Z",
-              "fill": "#F5F5F5"
-            }
-          ]
-        }
+        "es": "Prueba ZZZ",
+        "en": "Test ZZZ"
       },
       "colors": {
-        "accent": "#E50914",
-        "onAccent": "#FFFFFF",
-        "background": "#0E0E0E",
-        "surface": "#181818",
-        "surfaceHigh": "#242424",
-        "textPrimary": "#F5F5F5",
-        "textSecondary": "#B3B3B3",
-        "focus": "#FFFFFF",
-        "onFocus": "#000000",
-        "railPanel": "#0A0A0A",
-        "outline": "#3A3A3A",
-        "border": "#2E2E2E"
+        "accent": "#8B5CF6",
+        "onAccent": "#F1EBFE",
+        "background": "#07040C",
+        "surface": "#0F091A",
+        "surfaceHigh": "#140D23",
+        "railPanel": "#050308",
+        "textPrimary": "#DFD1FC",
+        "textSecondary": "#C7B1FB",
+        "focus": "#A580F8",
+        "onFocus": "#040206",
+        "outline": "#4C3387",
+        "border": "#6442B1"
       },
       "background": {
         "type": "solid",
         "colors": [
-          "#0E0E0E"
+          "#07040C"
         ]
       },
       "shape": {
@@ -591,6 +581,36 @@
       },
       "adjustable": {
         "background": true
+      },
+      "logo": {
+        "wordmark": {
+          "size": [
+            100,
+            36
+          ],
+          "paths": [
+            {
+              "d": "M4 4h28v8H4zM4 24h28v8H4zM24 4h8l-14 28h-8zM36 4h28v8H36zM36 24h28v8H36zM56 4h8l-14 28h-8zM68 4h28v8H68zM68 24h28v8H68zM88 4h8l-14 28h-8z",
+              "fill": "#F97316"
+            }
+          ]
+        },
+        "mark": {
+          "size": [
+            36,
+            36
+          ],
+          "paths": [
+            {
+              "d": "M2 2h32v32H2z",
+              "fill": "#F97316"
+            },
+            {
+              "d": "M8 8h20v6H8zM8 22h20v6H8zM20 8h6l-9 20h-6z",
+              "fill": "#0A0604"
+            }
+          ]
+        }
       }
     }
   ],
