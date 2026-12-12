@@ -36,7 +36,9 @@
 // copiar enlace y COLECCIONES (carpetas propias dentro de favoritos). Fuera el diagnóstico.
 // v2.10.0 «LAS UNIVERSALES»: Danbooru seguro (rating:general) en Safe con los CG de galgames
 // y el arte de gacha/videojuegos, chips de gacha de un toque y Sakugabooru (escenas de anime).
-const VERSION = "2.10.0";
+// v2.10.1 «LAS NÍTIDAS»: la parrilla usa la muestra mediana de cada fuente (thumb)
+// en vez del preview diminuto — se acabaron las miniaturas borrosas.
+const VERSION = "2.10.1";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -268,6 +270,7 @@ function normalizePosts(sourceId, data) {
         tags: Array.isArray(p.tags) ? p.tags.map(function (x) { return x.name; }).join(" ").slice(0, 400) : "",
         width: p.dimension_x || null,
         height: p.dimension_y || null,
+        thumb: sample,
         sourceId: sourceId,
       };
     });
@@ -301,6 +304,7 @@ function normalizePosts(sourceId, data) {
         width: p.width || null,
         height: p.height || null,
         size: Number(p.size) || 0,
+        thumb: sample,
         sourceId: sourceId,
       };
     }).filter(function (p) { return p.file && p.file.indexOf("https://") === 0; });
@@ -327,6 +331,9 @@ function normalizePosts(sourceId, data) {
       preview: preview || sample || file,
       sample: sample || file || preview,
       file: file || sample || preview,
+      // v2.10.1: miniatura nítida para la parrilla (la muestra mediana).
+      // Si sample = file (originales sin muestra, o videos), se queda con preview.
+      thumb: (sample && sample !== file) ? sample : (preview || file),
       tags: String(p.tags || p.tag_string || "").slice(0, 400),
       width: p.width || p.image_width || null,
       height: p.height || p.image_height || null,
@@ -1110,7 +1117,7 @@ function postGrid(posts, isEs, conMas) {
         onTap: { event: "openDetail", arg: JSON.stringify({ id: p.id, sourceId: p.sourceId }) },
         children: [{
           type: "Image",
-          url: p.preview || p.sample || p.file,
+          url: p.thumb || p.preview || p.sample || p.file,
           aspect: "1:1",
           fit: "cover",
         }],
