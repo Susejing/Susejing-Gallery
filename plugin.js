@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.9.5";
+const VERSION = "2.9.6";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -996,7 +996,7 @@ function misTemasView(mis, isEs, state, activeTheme) {
     kidsCard.push({
       type: "ElevatedButton",
       labelText: isEs ? "Usar como tema" : "Use as theme", labelTextEn: "Use as theme",
-      onPressed: { event: "usarTema", arg: JSON.stringify({ tipo: m.tipo === "pack" ? "pack" : "imagen", payload: payloadMis }) },
+      onPressed: { event: "usarTema", arg: JSON.stringify({ tipo: m.tipo === "pack" ? "pack" : "imagen", id: m.fuenteId || "", payload: payloadMis }) },
     });
     kidsCard.push({
       type: "OutlinedButton",
@@ -1047,7 +1047,7 @@ function logosKids(isEs, activeTheme) {
       key: "logo_" + lg[0],
       labelText: (activo ? "\u2713 " : "") + lg[1],
       labelTextEn: (activo ? "\u2713 " : "") + lg[1],
-      onPressed: { go: { useTheme: { theme: lg[0] } } },
+      onPressed: { event: "usarLogo", arg: lg[0] },
     });
   });
   kids.push({
@@ -1668,17 +1668,18 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
     }
     // v2.9.2: si la imagen del tema es de anime-pictures (preview
     // provisional AVIF, porque el sitio ya no sirve los .png), pedimos
-    // el original real al endpoint de detalle. v2.9.5: antes de aplicar
-    // CUALQUIER tema de imagen, Gallery lo verifica (que se deje bajar
-    // y cuánto pesa, con las cabeceras) y avisa con el motivo exacto;
-    // para anime-pictures prueba además el host del sitio si el de la
-    // API no deja.
+    // el original real al endpoint de detalle. v2.9.6: el sitio
+    // protege el original (HTTP 403 sin referer), así que si la URL
+    // directa no se deja bajar, Gallery lo baja CON cabeceras de
+    // navegador (Referer) y lo manda como imagen base64 en la
+    // respuesta: applyImageTheme acepta data+mime, no solo URL.
     var urlTema = String(payloadT.image.url || "");
     var esAniPic = urlTema.indexOf("opreviews.anime-pictures.net") !== -1;
     if (esAniPic && !(infoT && infoT.id)) {
       return { toast: isEs ? "Este tema viejo trae el preview del sitio: recrealo desde la imagen (Usar como tema en el detalle)" : "This old theme carries the site preview: recreate it from the image (Use as theme on the detail)", toastEn: "This old theme carries the site preview: recreate it from the image (Use as theme on the detail)" };
     }
     var vT = null;
+    var temaData = null;
     if (esAniPic) {
       var pesoAP = Number(infoT.peso) || 0;
       if (pesoAP > 9500000) {
@@ -1702,20 +1703,34 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
       if (!fu) {
         return { toast: (isEs ? "El detalle de anime-pictures no trajo la original" : "The anime-pictures detail did not bring the original") + (stD ? " (HTTP " + stD + ")" : "") + " · no se aplico el tema", toastEn: (isEs ? "El detalle de anime-pictures no trajo la original" : "The anime-pictures detail did not bring the original") + (stD ? " (HTTP " + stD + ")" : "") + " · no se aplico el tema" };
       }
-      var vApi = await verificarTema("https://api.anime-pictures.net/pictures/get_image/" + fu);
-      if (vApi.ok && vApi.cl <= 10000000) {
-        vT = vApi;
+      var urlsAP = ["https://api.anime-pictures.net/pictures/get_image/" + fu, "https://anime-pictures.net/pictures/get_image/" + fu];
+      var urlBuena = "";
+      for (var ui = 0; ui < urlsAP.length && !urlBuena; ui++) {
+        vT = await verificarTema(urlsAP[ui]);
+        if (vT.ok && vT.cl <= 10000000) urlBuena = urlsAP[ui];
+      }
+      if (urlBuena) {
         payloadT = JSON.parse(JSON.stringify(payloadT));
-        payloadT.image = { url: "https://api.anime-pictures.net/pictures/get_image/" + fu };
+        payloadT.image = { url: urlBuena };
       } else {
-        var vSit = await verificarTema("https://anime-pictures.net/pictures/get_image/" + fu);
-        if (vSit.ok && vSit.cl <= 10000000) {
-          vT = vSit;
-          payloadT = JSON.parse(JSON.stringify(payloadT));
-          payloadT.image = { url: "https://anime-pictures.net/pictures/get_image/" + fu };
-        } else {
-          var pesaMsg = (vApi.cl > 10000000 || vSit.cl > 10000000) ? " · pesa mas de 10 MB" : "";
-          return { toast: (isEs ? "El original de anime-pictures no se dejo bajar" : "The anime-pictures original could not be downloaded") + " (HTTP " + (vApi.status || "?") + " / " + (vSit.status || "?") + ")" + pesaMsg + " · no se aplico el tema", toastEn: (isEs ? "El original de anime-pictures no se dejo bajar" : "The anime-pictures original could not be downloaded") + " (HTTP " + (vApi.status || "?") + " / " + (vSit.status || "?") + ")" + pesaMsg + " · no se aplico el tema" };
+        // 403 sin referer: bajamos CON cabeceras de navegador y vamos
+        // por data base64 (solo imágenes de hasta 5 MB, el tope del
+        // cuerpo de kino.fetch; si viene truncada, no sirve).
+        var headsAP = { "User-Agent": "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36", "Referer": "https://anime-pictures.net/", "Accept": "image/jpeg,image/png,image/webp,*/*;q=0.8" };
+        for (var hi2 = 0; hi2 < urlsAP.length && !temaData; hi2++) {
+          var rB = null;
+          try { rB = await kino.fetch(urlsAP[hi2], { headers: headsAP }); } catch (_) { rB = null; }
+          if (rB && rB.ok && !rB.truncated) {
+            var mtB = String((rB.headers && rB.headers["content-type"]) || "image/jpeg").split(";")[0];
+            var b64B = "";
+            try { b64B = await rB.base64(); } catch (_) { b64B = ""; }
+            if (b64B && b64B.length > 1000 && (mtB === "image/jpeg" || mtB === "image/png" || mtB === "image/webp")) {
+              temaData = { data: b64B, mime: mtB };
+            }
+          }
+        }
+        if (!temaData) {
+          return { toast: isEs ? "El sitio protege el original de anime-pictures (HTTP 403) · no se pudo usar como tema" : "The site protects the anime-pictures original (HTTP 403) · could not be used as a theme", toastEn: "The site protects the anime-pictures original (HTTP 403) · could not be used as a theme" };
         }
       }
     } else {
@@ -1723,14 +1738,20 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
       if (!vT.ok) {
         return { toast: (isEs ? "La imagen del tema no se dejo bajar" : "The theme image could not be downloaded") + (vT.status ? " (HTTP " + vT.status + ")" : "") + " · no se aplico el tema", toastEn: (isEs ? "La imagen del tema no se dejo bajar" : "The theme image could not be downloaded") + (vT.status ? " (HTTP " + vT.status + ")" : "") + " · no se aplico el tema" };
       }
+      if (vT.cl > 10000000) {
+        return { toast: isEs ? "La imagen pesa " + (Math.round(vT.cl / 100000) / 10) + " MB y Kino solo acepta temas de hasta 10 MB · no se aplico el tema" : "The image weighs " + (Math.round(vT.cl / 100000) / 10) + " MB and Kino only accepts themes up to 10 MB · theme not applied", toastEn: "The image weighs " + (Math.round(vT.cl / 100000) / 10) + " MB and Kino only accepts themes up to 10 MB · theme not applied" };
+      }
     }
-    if (vT && vT.cl > 10000000) {
-      return { toast: isEs ? "La imagen pesa " + (Math.round(vT.cl / 100000) / 10) + " MB y Kino solo acepta temas de hasta 10 MB · no se aplico el tema" : "The image weighs " + (Math.round(vT.cl / 100000) / 10) + " MB and Kino only accepts themes up to 10 MB · theme not applied", toastEn: "The image weighs " + (Math.round(vT.cl / 100000) / 10) + " MB and Kino only accepts themes up to 10 MB · theme not applied" };
+    if (temaData) {
+      payloadT = JSON.parse(JSON.stringify(payloadT));
+      payloadT.image = temaData;
     }
+    var urlRegistro = temaData ? urlTema : payloadT.image.url;
     await registrarTema({
       id: "m" + Date.now(),
       nombre: payloadT.name || "Tema",
-      url: payloadT.image.url,
+      url: urlRegistro,
+      fuenteId: esAniPic ? String(infoT.id) : "",
       tipo: infoT.tipo === "pack" ? "pack" : "imagen",
       colors: payloadT.colors || null,
       at: Date.now(),
@@ -1738,6 +1759,16 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
     return { go: { applyImageTheme: payloadT }, toast: isEs ? "Tema guardado en Mis temas" : "Theme saved to My themes", toastEn: "Theme saved to My themes" };
   }
 
+  // v2.9.6: el go.useTheme viaja en la RESPUESTA a la pulsación (el
+  // mismo camino de usarTema): los nodos con go.useTheme directo no
+  // se pintaban en Mis temas, aunque Ver temas sí lista los temas.
+  if (name === "usarLogo") {
+    var idL = String(arg || "");
+    var validoL = false;
+    for (var il = 0; il < LOGOS.length; il++) { if (LOGOS[il][0] === idL) { validoL = true; break; } }
+    if (!validoL) return null;
+    return { go: { useTheme: { theme: idL } } };
+  }
   if (name === "quitarTema") {
     try { await quitarTemaDe(String(arg || "")); } catch (_) { }
     return { state: { misTick: Date.now() }, toast: isEs ? "Tema quitado de Mis temas" : "Theme removed from My themes", toastEn: "Theme removed from My themes" };
