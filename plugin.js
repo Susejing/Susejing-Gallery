@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.9.4";
+const VERSION = "2.9.5";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -384,6 +384,21 @@ async function savePosts(data) {
 
 // «Mis temas»: los temas que la persona crea con «Usar como tema»,
 // registrados en SU teléfono. Dedupe por URL, los últimos primero.
+// v2.9.5: verificación ligera de la imagen de un tema antes de aplicar:
+// se deja bajar (GET, solo cabeceras) y cuánto pesa según el servidor.
+async function verificarTema(url) {
+  var out = { ok: false, status: 0, cl: 0 };
+  try {
+    var r = await kino.fetch(url, { headers: { "User-Agent": "SusejingGallery/" + VERSION + " (Kino)" } });
+    out.ok = !!(r && r.ok);
+    out.status = (r && r.status) || 0;
+    if (r && r.headers) {
+      var cl = parseInt(r.headers["content-length"], 10);
+      if (cl > 0) out.cl = cl;
+    }
+  } catch (_) { }
+  return out;
+}
 async function registrarTema(record) {
   if (!record || !record.url) return [];
   var mis = await loadList(MIS_KEY);
@@ -1653,46 +1668,64 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
     }
     // v2.9.2: si la imagen del tema es de anime-pictures (preview
     // provisional AVIF, porque el sitio ya no sirve los .png), pedimos
-    // el original real al endpoint de detalle y lo usamos como imagen
-    // del tema: get_image es JPEG/PNG y su host ya esta declarado.
-    // v2.9.4: Kino solo aplica originales de hasta 10 MB y en este
-    // sitio los originales son PNG enormes. El listado trae el peso
-    // (size en bytes): si no cabe, avisamos sin intentar. Y antes de
-    // aplicar verificamos que el original de verdad se deja bajar;
-    // si el sitio lo bloquea, avisamos con el motivo en vez del
-    // error generico de Kino («No se pudo usar esta imagen»).
-    var esAniPic = String(payloadT.image.url || "").indexOf("opreviews.anime-pictures.net") !== -1;
+    // el original real al endpoint de detalle. v2.9.5: antes de aplicar
+    // CUALQUIER tema de imagen, Gallery lo verifica (que se deje bajar
+    // y cuánto pesa, con las cabeceras) y avisa con el motivo exacto;
+    // para anime-pictures prueba además el host del sitio si el de la
+    // API no deja.
+    var urlTema = String(payloadT.image.url || "");
+    var esAniPic = urlTema.indexOf("opreviews.anime-pictures.net") !== -1;
     if (esAniPic && !(infoT && infoT.id)) {
       return { toast: isEs ? "Este tema viejo trae el preview del sitio: recrealo desde la imagen (Usar como tema en el detalle)" : "This old theme carries the site preview: recreate it from the image (Use as theme on the detail)", toastEn: "This old theme carries the site preview: recreate it from the image (Use as theme on the detail)" };
     }
+    var vT = null;
     if (esAniPic) {
       var pesoAP = Number(infoT.peso) || 0;
       if (pesoAP > 9500000) {
         return { toast: isEs ? "La original pesa " + (Math.round(pesoAP / 100000) / 10) + " MB y Kino solo acepta temas de hasta 10 MB · prueba otra imagen" : "The original weighs " + (Math.round(pesoAP / 100000) / 10) + " MB and Kino only accepts themes up to 10 MB · try another image", toastEn: "The original weighs " + (Math.round(pesoAP / 100000) / 10) + " MB and Kino only accepts themes up to 10 MB · try another image" };
       }
-      var aplicable = false;
+      var stD = 0;
+      var fu = "";
       try {
         var resD = await kino.fetch("https://api.anime-pictures.net/api/v3/posts/" + encodeURIComponent(String(infoT.id)) + "?lang=en", {
           headers: { "User-Agent": "SusejingGallery/" + VERSION + " (Kino)", Accept: "application/json" },
         });
+        stD = (resD && resD.status) || 0;
         if (resD && resD.ok) {
           var txtD = await resD.text();
           var jsonD = null;
           try { jsonD = JSON.parse(txtD); } catch (_) { jsonD = null; }
-          var fu = String((jsonD && jsonD.file_url) || "").replace(/^\/+/, "");
-          var esAnimFu = /\.(webm|mp4|gif)(\?|$)/i.test(fu);
-          if (fu && !esAnimFu) {
-            payloadT = JSON.parse(JSON.stringify(payloadT));
-            payloadT.image = { url: "https://api.anime-pictures.net/pictures/get_image/" + fu };
-            var resG = null;
-            try { resG = await kino.fetch(payloadT.image.url, { headers: { "User-Agent": "SusejingGallery/" + VERSION + " (Kino)" } }); } catch (_) { resG = null; }
-            aplicable = !!(resG && resG.ok);
-          }
+          fu = String((jsonD && jsonD.file_url) || "").replace(/^\/+/, "");
+          if (/\.(webm|mp4|gif)(\?|$)/i.test(fu)) fu = "";
         }
       } catch (_) { }
-      if (!aplicable) {
-        return { toast: isEs ? "El original de anime-pictures no se dejo bajar (protegido o no disponible) · no se aplico el tema" : "The anime-pictures original could not be downloaded (protected or unavailable) · theme not applied", toastEn: "The anime-pictures original could not be downloaded (protected or unavailable) · theme not applied" };
+      if (!fu) {
+        return { toast: (isEs ? "El detalle de anime-pictures no trajo la original" : "The anime-pictures detail did not bring the original") + (stD ? " (HTTP " + stD + ")" : "") + " · no se aplico el tema", toastEn: (isEs ? "El detalle de anime-pictures no trajo la original" : "The anime-pictures detail did not bring the original") + (stD ? " (HTTP " + stD + ")" : "") + " · no se aplico el tema" };
       }
+      var vApi = await verificarTema("https://api.anime-pictures.net/pictures/get_image/" + fu);
+      if (vApi.ok && vApi.cl <= 10000000) {
+        vT = vApi;
+        payloadT = JSON.parse(JSON.stringify(payloadT));
+        payloadT.image = { url: "https://api.anime-pictures.net/pictures/get_image/" + fu };
+      } else {
+        var vSit = await verificarTema("https://anime-pictures.net/pictures/get_image/" + fu);
+        if (vSit.ok && vSit.cl <= 10000000) {
+          vT = vSit;
+          payloadT = JSON.parse(JSON.stringify(payloadT));
+          payloadT.image = { url: "https://anime-pictures.net/pictures/get_image/" + fu };
+        } else {
+          var pesaMsg = (vApi.cl > 10000000 || vSit.cl > 10000000) ? " · pesa mas de 10 MB" : "";
+          return { toast: (isEs ? "El original de anime-pictures no se dejo bajar" : "The anime-pictures original could not be downloaded") + " (HTTP " + (vApi.status || "?") + " / " + (vSit.status || "?") + ")" + pesaMsg + " · no se aplico el tema", toastEn: (isEs ? "El original de anime-pictures no se dejo bajar" : "The anime-pictures original could not be downloaded") + " (HTTP " + (vApi.status || "?") + " / " + (vSit.status || "?") + ")" + pesaMsg + " · no se aplico el tema" };
+        }
+      }
+    } else {
+      vT = await verificarTema(urlTema);
+      if (!vT.ok) {
+        return { toast: (isEs ? "La imagen del tema no se dejo bajar" : "The theme image could not be downloaded") + (vT.status ? " (HTTP " + vT.status + ")" : "") + " · no se aplico el tema", toastEn: (isEs ? "La imagen del tema no se dejo bajar" : "The theme image could not be downloaded") + (vT.status ? " (HTTP " + vT.status + ")" : "") + " · no se aplico el tema" };
+      }
+    }
+    if (vT && vT.cl > 10000000) {
+      return { toast: isEs ? "La imagen pesa " + (Math.round(vT.cl / 100000) / 10) + " MB y Kino solo acepta temas de hasta 10 MB · no se aplico el tema" : "The image weighs " + (Math.round(vT.cl / 100000) / 10) + " MB and Kino only accepts themes up to 10 MB · theme not applied", toastEn: "The image weighs " + (Math.round(vT.cl / 100000) / 10) + " MB and Kino only accepts themes up to 10 MB · theme not applied" };
     }
     await registrarTema({
       id: "m" + Date.now(),
