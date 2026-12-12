@@ -41,7 +41,10 @@
 // v2.10.2 «EL PERMISO DE RED»: manifiesto con «fetchHosts»: "any" — con el permiso de red
 // aprobado por su dueño, kino.fetch llega a cualquier sitio público https (adiós hojas de hosts
 // por cada fuente nueva). El aviso de «Host no permitido» ahora enseña dónde aprobar.
-const VERSION = "2.10.2";
+const VERSION = "2.10.3";
+// v2.10.3 «LA MUESTRA ARREGLADA»: fix en Wallhaven — thumb usaba una variable que no
+// existía («sample» is not defined) y la fuente moría al abrirse. Ahora usa la muestra
+// mediana de la API (thumbs.large) como las demás fuentes.
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -273,7 +276,7 @@ function normalizePosts(sourceId, data) {
         tags: Array.isArray(p.tags) ? p.tags.map(function (x) { return x.name; }).join(" ").slice(0, 400) : "",
         width: p.dimension_x || null,
         height: p.dimension_y || null,
-        thumb: sample,
+        thumb: (p.thumbs && p.thumbs.large) || p.path,
         sourceId: sourceId,
       };
     });
