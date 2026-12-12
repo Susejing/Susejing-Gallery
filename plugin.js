@@ -29,7 +29,9 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.9.7";
+// v2.9.8: diagnóstico chico de la parrilla (contador + «hay más»), wallhaven mínimo 24 por página
+// (por si la API anónima recorta per_page) y aviso cuando una página no trae nada nuevo.
+const VERSION = "2.9.8";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -340,7 +342,7 @@ async function fetchPosts(state) {
       return { posts: [], error: "JSON invalido · " + source.name, hasMore: false };
     }
     var posts = normalizePosts(source.id, data);
-    var minPag = source.id === "wallhaven_sfw" ? 30 : LIMIT - 4;
+    var minPag = source.id === "wallhaven_sfw" ? 24 : LIMIT - 4; // v2.9.8: 24 por si la API anónima de wallhaven recorta per_page
     return { posts: posts, error: null, hasMore: posts.length >= minPag };
   } catch (e) {
     var msg = String((e && e.message) || e);
@@ -1036,7 +1038,7 @@ function logosKids(isEs, activeTheme) {
   kids.push({
     type: "Text",
     text: isEs
-      ? "Un toque y Kino cambia el logo de arriba y pone los colores estándar de Kino (luego reactivas tu tema favorito con un toque). ¿No salen los botones? Cierra Kino del todo y ábrelo de nuevo. También los puedes activar desde tu perfil: toca el fantasma de arriba a la derecha \u25b8 Ajustes \u25b8 Apariencia."
+      ? "Cada logo es un temita completo: Kino no deja cambiar SOLO el logo, el tema activo se reemplaza por este (tu tema de imagen sigue en Mis temas y vuelves con un toque en «Usar como tema»). ¿No salen los botones? Cierra Kino del todo y ábrelo de nuevo. También los puedes activar desde tu perfil: toca el fantasma de arriba a la derecha \u25b8 Ajustes \u25b8 Apariencia."
       : "One tap and Kino swaps the top logo and sets Kino\'s standard colors (re-activate your favourite theme any time). Buttons missing? Close Kino fully and reopen, You can also turn them on from your profile: tap the ghost at the top right, then Settings, then Appearance.",
     style: "caption",
     color: "muted",
@@ -1363,6 +1365,9 @@ async function screenInterna({ state, lang, activeTheme }) {
         options: sources.map(function (s) { return { value: s.id, label: s.name }; })
       });
 
+      // v2.9.8: diagnóstico chico de la parrilla (se quita al cerrar el misterio).
+      body.push({ type: "Text", key: "diagGrid", text: (isEs ? "Parrilla: " : "Grid: ") + posts.length + (isEs ? " imgs · hay más: " : " imgs · more: ") + (hasMore ? "sí" : "no"), style: "caption", color: "muted" });
+
       if (loading && posts.length === 0) {
         body.push({ type: "CircularProgressIndicator" });
         body.push({ type: "Text", text: isEs ? "Cargando..." : "Loading...", color: "muted" });
@@ -1529,7 +1534,7 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
     var nuevos5 = (res5.posts || []).filter(function (p) { return !yaVistos[postKey(p)]; });
     var merged = viejos.concat(nuevos5);
     await savePosts(Object.assign({}, storeLM, { posts: merged, page: nextPage, hasMore: res5.hasMore, error: null, at: Date.now() }));
-    return { state: { page: nextPage, loading: false, hasMore: res5.hasMore, masMsg: null, error: null } };
+    return { state: { page: nextPage, loading: false, hasMore: res5.hasMore, masMsg: nuevos5.length === 0 ? (isEs ? "La página " + nextPage + " no trajo resultados nuevos" : "Page " + nextPage + " brought no new results") : null, error: null } };
   }
 
   if (name === "openDetail") {
