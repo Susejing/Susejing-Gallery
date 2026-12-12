@@ -38,7 +38,10 @@
 // y el arte de gacha/videojuegos, chips de gacha de un toque y Sakugabooru (escenas de anime).
 // v2.10.1 «LAS NÍTIDAS»: la parrilla usa la muestra mediana de cada fuente (thumb)
 // en vez del preview diminuto — se acabaron las miniaturas borrosas.
-const VERSION = "2.10.1";
+// v2.10.2 «EL PERMISO DE RED»: manifiesto con «fetchHosts»: "any" — con el permiso de red
+// aprobado por su dueño, kino.fetch llega a cualquier sitio público https (adiós hojas de hosts
+// por cada fuente nueva). El aviso de «Host no permitido» ahora enseña dónde aprobar.
+const VERSION = "2.10.2";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -373,7 +376,7 @@ async function fetchPosts(state) {
     return { posts: posts, error: null, hasMore: posts.length >= minPag };
   } catch (e) {
     var msg = String((e && e.message) || e);
-    if (msg.indexOf("not allowed") !== -1) msg = "Host no permitido · " + source.name;
+    if (msg.indexOf("not allowed") !== -1) msg = "Host no permitido · " + source.name + (isEs ? " · Aprueba el permiso de red del plugin en Ajustes ▸ Plugins ▸ Gallery" : " · Approve the plugin's network permission in Settings ▸ Plugins ▸ Gallery");
     return { posts: [], error: msg, hasMore: false };
   }
 }
