@@ -34,7 +34,9 @@
 // v2.9.9 «LA PULIDA»: chips de búsqueda de un toque, «Sorpréndeme», filtro «Solo 1080p»
 // (API en wallhaven, local en el resto), destacado del día, detalle con fuente/resolución,
 // copiar enlace y COLECCIONES (carpetas propias dentro de favoritos). Fuera el diagnóstico.
-const VERSION = "2.9.9";
+// v2.10.0 «LAS UNIVERSALES»: Danbooru seguro (rating:general) en Safe con los CG de galgames
+// y el arte de gacha/videojuegos, chips de gacha de un toque y Sakugabooru (escenas de anime).
+const VERSION = "2.10.0";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -102,6 +104,8 @@ const SOURCES = {
     { id: "konachan_safe", name: "Konachan (safe)" },
     { id: "wallhaven_sfw", name: "Wallhaven" },
     { id: "anime_pictures", name: "Anime-Pictures" },
+    { id: "danbooru_safe", name: "Danbooru (safe)" },
+    { id: "sakugabooru", name: "Sakugabooru" },
   ],
   nsfw: [
     { id: "yandere", name: "Yande.re" },
@@ -154,7 +158,7 @@ const COL_KEY = "colecciones:v1"; // v2.9.9: carpetas propias dentro de favorito
 const MAX_COLS = 12;
 const MAX_COL_POSTS = 200;
 // v2.9.9: chips de búsqueda de un toque y tags de «Sorpréndeme»
-const CHIPS_BUSQUEDA = [["wallpaper", "Fondos", "Wallpapers"], ["anime", "Anime", "Anime"], ["landscape", "Paisajes", "Landscapes"], ["game_cg", "Game CG", "Game CG"]];
+const CHIPS_BUSQUEDA = [["wallpaper", "Fondos", "Wallpapers"], ["anime", "Anime", "Anime"], ["game_cg", "Game CG", "Game CG"], ["landscape", "Paisajes", "Landscapes"], ["genshin_impact", "Genshin", "Genshin"], ["blue_archive", "Blue Archive", "Blue Archive"], ["arknights", "Arknights", "Arknights"], ["uma_musume", "Uma Musume", "Uma Musume"]];
 const TAGS_SORPRESA = ["wallpaper", "landscape", "night", "cityscape", "sunset", "forest", "ocean", "neon", "snow", "sakura", "game_cg", "fireworks", "aurora", "rain", "stars"];
 const HIST_KEY = "history";
 const MAX_FAV = 120;
@@ -233,6 +237,10 @@ function buildUrl(sourceId, tags, page, hd) {
       return "https://yande.re/post.json?limit=" + LIMIT + "&page=" + (p + 1) + "&tags=" + (t || "");
     case "danbooru":
       return "https://danbooru.donmai.us/posts.json?limit=" + LIMIT + "&page=" + (p + 1) + "&tags=" + (t || "");
+    case "danbooru_safe":
+      return "https://danbooru.donmai.us/posts.json?limit=" + LIMIT + "&page=" + (p + 1) + "&tags=" + (t ? t + "+" + encodeURIComponent("rating:general") : encodeURIComponent("rating:general"));
+    case "sakugabooru":
+      return "https://sakugabooru.com/post.json?limit=" + LIMIT + "&page=" + (p + 1) + "&tags=" + (t || "");
     case "gelbooru":
       return "https://gelbooru.com/index.php?page=dapi&s=post&q=index&json=1&limit=" + LIMIT + "&pid=" + p + "&tags=" + (t || "") + apiCred("gelbooru");
     case "wallhaven_sfw":
@@ -308,7 +316,7 @@ function normalizePosts(sourceId, data) {
       sample = file;
       preview = p.preview_url || file;
     }
-    if (sourceId === "danbooru") {
+    if (sourceId === "danbooru" || sourceId === "danbooru_safe") {
       preview = p.preview_file_url || preview;
       sample = p.large_file_url || sample;
       file = p.file_url || file;

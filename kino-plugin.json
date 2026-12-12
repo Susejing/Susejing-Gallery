@@ -1,7 +1,7 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "2.9.9",
+  "version": "2.10.0",
   "apiVersion": 33,
   "entry": "plugin.js",
   "description": "La tienda de temas de Susejing: cada creador con su sección, portadas reales, y cualquier imagen se convierte en tu tema de Kino con un toque. Además galería multi-fuente Safe/18+ con favoritos e historial.",
@@ -34,7 +34,8 @@
     "opreviews.anime-pictures.net",
     "files.yande.re",
     "files.konachan.net",
-    "s3.safebooru.org"
+    "s3.safebooru.org",
+    "sakugabooru.com"
   ],
   "capabilities": [
     "screen"
