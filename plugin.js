@@ -29,7 +29,7 @@
 // v1.3.0: catálogo consolidado + despensa vencida que sirve al instante.
 // v0.9.7: Galeria multi-fuente Safe/18+ + Packs de temas Susejing
 
-const VERSION = "2.9.6";
+const VERSION = "2.9.7";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -225,7 +225,7 @@ function buildUrl(sourceId, tags, page) {
     case "gelbooru":
       return "https://gelbooru.com/index.php?page=dapi&s=post&q=index&json=1&limit=" + LIMIT + "&pid=" + p + "&tags=" + (t || "") + apiCred("gelbooru");
     case "wallhaven_sfw":
-      return "https://wallhaven.cc/api/v1/search?q=" + encodeURIComponent(t || "") + "&purity=100&categories=111&page=" + (p + 1) + "&per_page=" + Math.min(LIMIT, 24);
+      return "https://wallhaven.cc/api/v1/search?q=" + encodeURIComponent(t || "") + "&purity=100&categories=111&page=" + (p + 1) + "&per_page=" + 32;
     case "anime_pictures":
       return "https://api.anime-pictures.net/api/v3/posts?page=" + p + "&posts_per_page=" + LIMIT + "&lang=en&order_by=date&ldate=0" + (t ? "&search_tag=" + encodeURIComponent(t.replace(/\+/g, " ")) : "");
     case "rule34":
@@ -340,7 +340,8 @@ async function fetchPosts(state) {
       return { posts: [], error: "JSON invalido · " + source.name, hasMore: false };
     }
     var posts = normalizePosts(source.id, data);
-    return { posts: posts, error: null, hasMore: posts.length >= LIMIT - 4 };
+    var minPag = source.id === "wallhaven_sfw" ? 30 : LIMIT - 4;
+    return { posts: posts, error: null, hasMore: posts.length >= minPag };
   } catch (e) {
     var msg = String((e && e.message) || e);
     if (msg.indexOf("not allowed") !== -1) msg = "Host no permitido · " + source.name;
@@ -389,7 +390,7 @@ async function savePosts(data) {
 async function verificarTema(url) {
   var out = { ok: false, status: 0, cl: 0 };
   try {
-    var r = await kino.fetch(url, { headers: { "User-Agent": "SusejingGallery/" + VERSION + " (Kino)" } });
+    var r = await kino.fetch(url, { headers: { "User-Agent": "SusejingGallery/" + VERSION + " (Kino)" }, timeoutMs: 30000 });
     out.ok = !!(r && r.ok);
     out.status = (r && r.status) || 0;
     if (r && r.headers) {
@@ -1040,16 +1041,27 @@ function logosKids(isEs, activeTheme) {
     style: "caption",
     color: "muted",
   });
-  LOGOS.forEach(function (lg) {
-    var activo = activeTheme === lg[0];
-    kids.push({
-      type: activo ? "ElevatedButton" : "OutlinedButton",
-      key: "logo_" + lg[0],
-      labelText: (activo ? "\u2713 " : "") + lg[1],
-      labelTextEn: (activo ? "\u2713 " : "") + lg[1],
-      onPressed: { event: "usarLogo", arg: lg[0] },
-    });
-  });
+  // v2.9.7: el mismo patrón de filasColores (chips de color, que SÍ se
+  // pinta): botones "Button" en filas de 2. El contador dice cuántos
+  // deben salir: si sale el número y no los botones, Kino está
+  // descartando los nodos y es un bug suyo para reportar.
+  kids.push({ type: "Text", text: (isEs ? "Botones de logo: " : "Logo buttons: ") + LOGOS.length, style: "caption", color: "muted" });
+  for (var lgF = 0; lgF < LOGOS.length; lgF += 2) {
+    var filaLg = [];
+    for (var lgB = lgF; lgB < Math.min(lgF + 2, LOGOS.length); lgB++) {
+      var lg = LOGOS[lgB];
+      var activo = activeTheme === lg[0];
+      filaLg.push({
+        type: "Button",
+        key: "logoBtn_" + lg[0],
+        variant: activo ? "primary" : "secondary",
+        labelText: (activo ? "\u2713 " : "") + lg[1],
+        labelTextEn: (activo ? "\u2713 " : "") + lg[1],
+        onPressed: { event: "usarLogo", arg: lg[0] },
+      });
+    }
+    kids.push({ type: "Row", gap: 6, children: filaLg });
+  }
   kids.push({
     type: activeTheme ? "OutlinedButton" : "ElevatedButton",
     key: "logo_kino_original",
@@ -1735,10 +1747,10 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
       }
     } else {
       vT = await verificarTema(urlTema);
-      if (!vT.ok) {
+      if (!vT.ok && vT.status >= 400) {
         return { toast: (isEs ? "La imagen del tema no se dejo bajar" : "The theme image could not be downloaded") + (vT.status ? " (HTTP " + vT.status + ")" : "") + " · no se aplico el tema", toastEn: (isEs ? "La imagen del tema no se dejo bajar" : "The theme image could not be downloaded") + (vT.status ? " (HTTP " + vT.status + ")" : "") + " · no se aplico el tema" };
       }
-      if (vT.cl > 10000000) {
+      if (vT.ok && vT.cl > 10000000) {
         return { toast: isEs ? "La imagen pesa " + (Math.round(vT.cl / 100000) / 10) + " MB y Kino solo acepta temas de hasta 10 MB · no se aplico el tema" : "The image weighs " + (Math.round(vT.cl / 100000) / 10) + " MB and Kino only accepts themes up to 10 MB · theme not applied", toastEn: "The image weighs " + (Math.round(vT.cl / 100000) / 10) + " MB and Kino only accepts themes up to 10 MB · theme not applied" };
       }
     }
