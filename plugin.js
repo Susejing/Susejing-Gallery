@@ -31,7 +31,10 @@
 
 // v2.9.8: diagnóstico chico de la parrilla (contador + «hay más»), wallhaven mínimo 24 por página
 // (por si la API anónima recorta per_page) y aviso cuando una página no trae nada nuevo.
-const VERSION = "2.9.8";
+// v2.9.9 «LA PULIDA»: chips de búsqueda de un toque, «Sorpréndeme», filtro «Solo 1080p»
+// (API en wallhaven, local en el resto), destacado del día, detalle con fuente/resolución,
+// copiar enlace y COLECCIONES (carpetas propias dentro de favoritos). Fuera el diagnóstico.
+const VERSION = "2.9.9";
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -147,6 +150,12 @@ const THEME_PACKS = [
 
 const LIMIT = 36;
 const FAV_KEY = "favorites";
+const COL_KEY = "colecciones:v1"; // v2.9.9: carpetas propias dentro de favoritos
+const MAX_COLS = 12;
+const MAX_COL_POSTS = 200;
+// v2.9.9: chips de búsqueda de un toque y tags de «Sorpréndeme»
+const CHIPS_BUSQUEDA = [["wallpaper", "Fondos", "Wallpapers"], ["anime", "Anime", "Anime"], ["landscape", "Paisajes", "Landscapes"], ["game_cg", "Game CG", "Game CG"]];
+const TAGS_SORPRESA = ["wallpaper", "landscape", "night", "cityscape", "sunset", "forest", "ocean", "neon", "snow", "sakura", "game_cg", "fireworks", "aurora", "rain", "stars"];
 const HIST_KEY = "history";
 const MAX_FAV = 120;
 const MAX_HIST = 60;
@@ -210,7 +219,7 @@ function apiCred(sourceId) {
   return "";
 }
 
-function buildUrl(sourceId, tags, page) {
+function buildUrl(sourceId, tags, page, hd) {
   var t = encodeTags(tags);
   var p = Math.max(0, page | 0);
   switch (sourceId) {
@@ -227,7 +236,7 @@ function buildUrl(sourceId, tags, page) {
     case "gelbooru":
       return "https://gelbooru.com/index.php?page=dapi&s=post&q=index&json=1&limit=" + LIMIT + "&pid=" + p + "&tags=" + (t || "") + apiCred("gelbooru");
     case "wallhaven_sfw":
-      return "https://wallhaven.cc/api/v1/search?q=" + encodeURIComponent(t || "") + "&purity=100&categories=111&page=" + (p + 1) + "&per_page=" + 32;
+      return "https://wallhaven.cc/api/v1/search?q=" + encodeURIComponent(t || "") + "&purity=100&categories=111&page=" + (p + 1) + "&per_page=" + 32 + (hd ? "&atleast=1920x1080" : ""); // v2.9.9: Solo 1080p
     case "anime_pictures":
       return "https://api.anime-pictures.net/api/v3/posts?page=" + p + "&posts_per_page=" + LIMIT + "&lang=en&order_by=date&ldate=0" + (t ? "&search_tag=" + encodeURIComponent(t.replace(/\+/g, " ")) : "");
     case "rule34":
@@ -320,7 +329,7 @@ function normalizePosts(sourceId, data) {
 
 async function fetchPosts(state) {
   var source = sourceOf(state);
-  var url = buildUrl(source.id, state.query || "", state.page || 0);
+  var url = buildUrl(source.id, state.query || "", state.page || 0, state.soloHD === true);
   if (!url) return { posts: [], error: "Fuente no soportada", hasMore: false };
   try {
     var res = await kino.fetch(url, {
@@ -342,6 +351,9 @@ async function fetchPosts(state) {
       return { posts: [], error: "JSON invalido · " + source.name, hasMore: false };
     }
     var posts = normalizePosts(source.id, data);
+    // v2.9.9 «SOLO 1080p»: wallhaven filtra en su API (atleast); en las
+    // demás fuentes el filtro va aquí, en el plugin.
+    if (state.soloHD === true) posts = posts.filter(function (pp) { return (pp.width || 0) >= 1920 && (pp.height || 0) >= 1080; });
     var minPag = source.id === "wallhaven_sfw" ? 24 : LIMIT - 4; // v2.9.8: 24 por si la API anónima de wallhaven recorta per_page
     return { posts: posts, error: null, hasMore: posts.length >= minPag };
   } catch (e) {
@@ -1141,9 +1153,10 @@ async function screenInterna({ state, lang, activeTheme }) {
   // historial, parrilla) y la pantalla la lee aquí; los eventos solo
   // devuelven parches de bytes. Kino descarta parches de más de 64 KB
   // en silencio: por eso las listas ya NO viajan en el estado.
-  var bodega = await Promise.all([loadList(FAV_KEY), loadList(HIST_KEY), loadPosts()]);
+  var bodega = await Promise.all([loadList(FAV_KEY), loadList(HIST_KEY), loadPosts(), loadList(COL_KEY)]); // v2.9.9: + colecciones
   var favs = bodega[0] || [];
   var history = bodega[1] || [];
+  var cols = bodega[3] || []; // v2.9.9: colecciones
   var tienda = bodega[2] || { posts: [] };
   var posts = Array.isArray(tienda.posts) ? tienda.posts : [];
   var section = sectionOf(state);
@@ -1158,6 +1171,9 @@ async function screenInterna({ state, lang, activeTheme }) {
     var p = state.detailPost;
     var fav = isFav(favs, p);
     var lista = tab === "favorites" ? favs : (tab === "history" ? history : posts);
+    if (tab === "favorites" && state.colSel) {
+      for (var lcD = 0; lcD < cols.length; lcD++) { if (cols[lcD].id === state.colSel) { lista = cols[lcD].posts || []; break; } }
+    }
     var idxP = -1;
     for (var ii = 0; ii < lista.length; ii++) { if (postKey(lista[ii]) === postKey(p)) { idxP = ii; break; } }
     var posTxt = idxP >= 0 ? ((idxP + 1) + " / " + lista.length) : "";
@@ -1184,11 +1200,20 @@ async function screenInterna({ state, lang, activeTheme }) {
         { type: "Text", text: posTxt, style: "caption", color: "muted" },
         { type: "OutlinedButton", key: "nextBtn", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: { event: "nextImg" } },
       ] },
-      { type: "Text", text: (p.width && p.height) ? (p.width + "x" + p.height) : source.name, style: "caption", color: "muted" },
+      { type: "Text", text: (p.width && p.height) ? (source.name + " · " + p.width + "x" + p.height) : source.name, style: "caption", color: "muted" },
       { type: "Text", text: String(p.tags || "").slice(0, 300), style: "caption" }
     ].concat(tagBtns);
     detailKids.push({ type: "ElevatedButton", labelText: fav ? (isEs ? "Quitar favorito" : "Unfavorite") : (isEs ? "Favorito" : "Favorite"), labelTextEn: fav ? "Unfavorite" : "Favorite", onPressed: { event: "toggleFav" } });
     detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Guardar imagen" : "Save image", labelTextEn: "Save image", onPressed: { event: "shareImg" } });
+    // v2.9.9: copiar el enlace de la imagen (Kino muestra su propio toast).
+    detailKids.push({ type: "OutlinedButton", key: "copyUrlBtn", labelText: isEs ? "Copiar enlace" : "Copy link", labelTextEn: "Copy link", onPressed: { go: { copy: { text: String(p.sample || p.file || p.preview || ""), label: isEs ? "Enlace de la imagen" : "Image link" } } } });
+    // v2.9.9: guardar esta imagen en una colección propia.
+    if (cols.length) {
+      var optCols = [];
+      for (var ocD1 = 0; ocD1 < cols.length; ocD1++) optCols.push({ value: cols[ocD1].id, label: cols[ocD1].nombre });
+      detailKids.push({ type: "DropdownButton", key: "colDrop", labelText: isEs ? "Colección" : "Collection", labelTextEn: "Collection", value: state.colSel || (optCols[0] ? optCols[0].value : null), onChanged: "colSel", options: optCols });
+      detailKids.push({ type: "ElevatedButton", key: "colAddBtn", labelText: isEs ? "Guardar en colección" : "Save to collection", labelTextEn: "Save to collection", onPressed: { event: "colAdd" } });
+    }
     // v2.0.0: la imagen que estás viendo, convertida en tema de Kino.
     // v2.2.0: el data viaja en la RESPUESTA a la pulsación (evento
     // usarTema), no en el onPressed del nodo — y el tema queda
@@ -1294,7 +1319,28 @@ async function screenInterna({ state, lang, activeTheme }) {
     body = body.concat(misTemasView(mis, isEs, state, activeTheme));
   } else if (tab === "favorites") {
     body.push({ type: "Text", text: isEs ? "Favoritos" : "Favorites", style: "title" });
-    body = body.concat(postGrid(favs, isEs, false));
+    // v2.9.9 «COLECCIONES»: carpetas propias dentro de favoritos.
+    if (cols.length) {
+      var chipsCols = [{ id: "", nombre: isEs ? "Todo" : "All" }].concat(cols);
+      for (var cfC = 0; cfC < chipsCols.length; cfC += 2) {
+        var filaCc = [];
+        for (var cbC = cfC; cbC < Math.min(cfC + 2, chipsCols.length); cbC++) {
+          var ccC = chipsCols[cbC];
+          filaCc.push({ type: "Button", key: "colChip_" + cbC, variant: (state.colSel || "") === ccC.id ? "primary" : "secondary", labelText: ccC.nombre, labelTextEn: ccC.nombre, onPressed: { event: "colSel", arg: ccC.id } });
+        }
+        body.push({ type: "Row", gap: 6, children: filaCc });
+      }
+    }
+    var favsVer = favs;
+    if (state.colSel) {
+      var colActV = null;
+      for (var caV = 0; caV < cols.length; caV++) { if (cols[caV].id === state.colSel) { colActV = cols[caV]; break; } }
+      favsVer = colActV ? (colActV.posts || []) : [];
+      if (colActV) body.push({ type: "Text", text: colActV.nombre + " · " + (colActV.posts || []).length + (isEs ? " imgs" : " images"), style: "caption", color: "muted" });
+    }
+    body = body.concat(postGrid(favsVer, isEs, false));
+    body.push({ type: "TextField", key: "colName", labelText: isEs ? "Nueva colección..." : "New collection...", labelTextEn: "New collection...", onSubmitted: "colCreate" });
+    body.push({ type: "Button", key: "colCreateBtn", variant: "secondary", labelText: isEs ? "Crear colección" : "Create collection", labelTextEn: "Create collection", onPressed: { event: "colCreate" } });
   } else if (tab === "history") {
     body.push({ type: "Text", text: isEs ? "Historial" : "History", style: "title" });
     body = body.concat(postGrid(history, isEs, false));
@@ -1365,8 +1411,18 @@ async function screenInterna({ state, lang, activeTheme }) {
         options: sources.map(function (s) { return { value: s.id, label: s.name }; })
       });
 
-      // v2.9.8: diagnóstico chico de la parrilla (se quita al cerrar el misterio).
-      body.push({ type: "Text", key: "diagGrid", text: (isEs ? "Parrilla: " : "Grid: ") + posts.length + (isEs ? " imgs · hay más: " : " imgs · more: ") + (hasMore ? "sí" : "no"), style: "caption", color: "muted" });
+      // v2.9.9: chips de búsqueda de un toque (el mismo evento search).
+      for (var chF = 0; chF < CHIPS_BUSQUEDA.length; chF += 2) {
+        var filaCh = [];
+        for (var chB = chF; chB < Math.min(chF + 2, CHIPS_BUSQUEDA.length); chB++) {
+          filaCh.push({ type: "Button", key: "chip_" + chB, variant: query === CHIPS_BUSQUEDA[chB][0] ? "primary" : "secondary", labelText: isEs ? CHIPS_BUSQUEDA[chB][1] : CHIPS_BUSQUEDA[chB][2], labelTextEn: CHIPS_BUSQUEDA[chB][2], onPressed: { event: "search", arg: CHIPS_BUSQUEDA[chB][0] } });
+        }
+        body.push({ type: "Row", gap: 6, children: filaCh });
+      }
+      body.push({ type: "Row", gap: 6, children: [
+        { type: "Button", key: "hdBtn", variant: state.soloHD === true ? "primary" : "secondary", labelText: isEs ? "Solo 1080p" : "1080p only", labelTextEn: "1080p only", onPressed: { event: "toggleHD" } },
+        { type: "Button", key: "randBtn", variant: "secondary", labelText: isEs ? "Sorpréndeme" : "Surprise me", labelTextEn: "Surprise me", onPressed: { event: "randomTag" } },
+      ] });
 
       if (loading && posts.length === 0) {
         body.push({ type: "CircularProgressIndicator" });
@@ -1380,6 +1436,12 @@ async function screenInterna({ state, lang, activeTheme }) {
           onPressed: { event: "reload" },
         });
       } else {
+        // v2.9.9 «DESTACADO DEL DÍA»: portada grande que cambia cada día.
+        var destHoy = posts[Math.floor(Date.now() / 86400000) % Math.min(posts.length, 10)];
+        if (destHoy) {
+          body.push({ type: "Text", text: isEs ? "Destacado de hoy" : "Today's pick", style: "caption", color: "muted" });
+          body.push({ type: "Card", key: "heroDestacado", onTap: { event: "openDetail", arg: JSON.stringify({ id: destHoy.id, sourceId: destHoy.sourceId }) }, children: [{ type: "Image", url: destHoy.sample || destHoy.preview || destHoy.file, aspect: "16:9", fit: "cover" }] });
+        }
         body = body.concat(postGrid(posts, isEs));
         if (state.masMsg) body.push({ type: "Text", text: state.masMsg, style: "caption", color: "muted" });
         if (hasMore && posts.length > 0) {
@@ -1543,7 +1605,9 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
       var storeOD = (await loadPosts()) || { posts: [] };
       var favsOD = await loadList(FAV_KEY);
       var histOD = await loadList(HIST_KEY);
+      var colsOD = await loadList(COL_KEY); // v2.9.9: también busca en colecciones
       var listasOD = [storeOD.posts, favsOD, histOD];
+      for (var ocD2 = 0; ocD2 < colsOD.length; ocD2++) listasOD.push(colsOD[ocD2].posts || []);
       var postOD = null;
       for (var li = 0; li < listasOD.length && !postOD; li++) {
         postOD = listasOD[li].find(function (p) { return p.id === info.id && p.sourceId === info.sourceId; });
@@ -1789,6 +1853,55 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
   if (name === "quitarTema") {
     try { await quitarTemaDe(String(arg || "")); } catch (_) { }
     return { state: { misTick: Date.now() }, toast: isEs ? "Tema quitado de Mis temas" : "Theme removed from My themes", toastEn: "Theme removed from My themes" };
+  }
+
+  // ---------- v2.9.9: Solo 1080p, Sorpréndeme y colecciones ----------
+
+  if (name === "toggleHD") {
+    var nextHd = !(state.soloHD === true);
+    var resHd = await refrescarBodega({ soloHD: nextHd });
+    return { state: { soloHD: nextHd, page: 0, loading: false, hasMore: resHd.hasMore, error: resHd.error, view: null, detailPost: null, masMsg: null }, toast: nextHd ? (isEs ? "Solo 1080p: activado" : "1080p only: on") : (isEs ? "Solo 1080p: apagado" : "1080p only: off"), toastEn: nextHd ? "1080p only: on" : "1080p only: off" };
+  }
+
+  if (name === "randomTag") {
+    var pickR = TAGS_SORPRESA[Math.floor(Math.random() * TAGS_SORPRESA.length)];
+    var resR = await refrescarBodega({ query: pickR });
+    return { state: { query: pickR, page: 0, loading: false, hasMore: resR.hasMore, error: resR.error, view: null, detailPost: null, masMsg: null }, toast: (isEs ? "Tag: " : "Tag: ") + pickR, toastEn: "Tag: " + pickR };
+  }
+
+  if (name === "colSel") {
+    var idS = String(arg || value || "");
+    return { state: { colSel: idS || null } };
+  }
+
+  if (name === "colCreate") {
+    var nomC = String((state && state.inputs && state.inputs.colName) || value || "").trim().slice(0, 40);
+    if (!nomC) return { toast: isEs ? "Escribe un nombre para la colección" : "Type a name for the collection", toastEn: "Type a name for the collection" };
+    var colsC = await loadList(COL_KEY);
+    if (colsC.length >= MAX_COLS) return { toast: isEs ? "Ya tienes el máximo de colecciones (" + MAX_COLS + ")" : "Collection limit reached (" + MAX_COLS + ")", toastEn: "Collection limit reached" };
+    for (var dcC = 0; dcC < colsC.length; dcC++) { if (String(colsC[dcC].nombre || "").toLowerCase() === nomC.toLowerCase()) return { toast: isEs ? "Ya existe una colección con ese nombre" : "A collection with that name already exists", toastEn: "Duplicate name" }; }
+    colsC.unshift({ id: "col_" + Date.now().toString(36), nombre: nomC, posts: [] });
+    await saveList(COL_KEY, colsC, MAX_COLS);
+    return { state: { colTick: Date.now() }, toast: (isEs ? "Colección creada: " : "Collection created: ") + nomC, toastEn: "Collection created" };
+  }
+
+  if (name === "colAdd") {
+    var pA = state.detailPost;
+    if (!pA) return null;
+    var selA = String(state.colSel || "");
+    if (!selA) return { toast: isEs ? "Elige (o crea) una colección en Favoritos" : "Pick (or create) a collection in Favorites", toastEn: "Pick a collection first" };
+    var colsA = await loadList(COL_KEY);
+    var colA = null;
+    for (var aaA = 0; aaA < colsA.length; aaA++) { if (colsA[aaA].id === selA) { colA = colsA[aaA]; break; } }
+    if (!colA) return { toast: isEs ? "Esa colección ya no existe" : "That collection no longer exists", toastEn: "Collection not found" };
+    colA.posts = colA.posts || [];
+    var yaA = false;
+    for (var baA = 0; baA < colA.posts.length; baA++) { if (postKey(colA.posts[baA]) === postKey(pA)) { yaA = true; break; } }
+    if (yaA) return { toast: (isEs ? "Ya estaba en " : "Already in ") + colA.nombre, toastEn: "Already saved" };
+    if (colA.posts.length >= MAX_COL_POSTS) return { toast: (isEs ? "Esa colección está llena (" : "That collection is full (") + MAX_COL_POSTS + ")", toastEn: "Collection full" };
+    colA.posts.unshift({ id: pA.id, sourceId: pA.sourceId, preview: pA.preview, sample: pA.sample, file: pA.file, tags: String(pA.tags || "").slice(0, 200), width: pA.width, height: pA.height });
+    await saveList(COL_KEY, colsA, MAX_COLS);
+    return { state: { colTick: Date.now() }, toast: (isEs ? "Guardada en " : "Saved to ") + colA.nombre, toastEn: "Saved to collection" };
   }
 
   // ---------- v2.3.0 «LOS COLORES TUYOS» ----------
