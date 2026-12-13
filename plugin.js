@@ -41,7 +41,7 @@
 // v2.10.2 «EL PERMISO DE RED»: manifiesto con «fetchHosts»: "any" — con el permiso de red
 // aprobado por su dueño, kino.fetch llega a cualquier sitio público https (adiós hojas de hosts
 // por cada fuente nueva). El aviso de «Host no permitido» ahora enseña dónde aprobar.
-const VERSION = "2.10.6";
+const VERSION = "2.10.7";
 // v2.10.3 «LA MUESTRA ARREGLADA»: fix en Wallhaven — thumb usaba una variable que no
 // existía («sample» is not defined) y la fuente moría al abrirse. Ahora usa la muestra
 // mediana de la API (thumbs.large) como las demás fuentes.
@@ -67,6 +67,13 @@ const VERSION = "2.10.6";
 // la ListView con flex es perezosa y se desplaza sola: scroll infinito
 // con onEndReached. Solo se activa en Explorar con resultados; el resto
 // de vistas sigue igual. «Cargar mas» queda como celda de respaldo.
+// v2.10.7 «PARRILLA SEGURA PARA SIEMPRE»: el layout "fill" en la raiz
+// tampoco hizo dibujar la ListView en el telefono (Kino 0.9.98). Adios
+// experimentos con la parrilla: vuelve el modelo probado de siempre
+// (GridView + «Cargar mas») y queda TODO lo demas: Mixto con la fuente
+// bajo cada foto, modo seleccion, historial, compacto, zoom, 1080p
+// recordado y «Otra sorpresa». El scroll infinito solo regresara cuando
+// Kino lo soporte de verdad en el telefono.
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -1166,26 +1173,6 @@ function gridLista(posts, isEs, opts) {
   });
 }
 
-function cuerpoParrilla(posts, isEs, state, source, loading, hasMore) {
-  var mix = !!(source && source.id === "mix");
-  var selMode = state.selMode === true;
-  var selIds = Array.isArray(state.selIds) ? state.selIds : [];
-  var celdas = gridLista(posts, isEs, { mix: mix, selMode: selMode, selIds: selIds });
-  if (state.masMsg) celdas.push({ type: "Text", text: state.masMsg, style: "caption", color: "muted" });
-  if (hasMore) celdas.push({ type: "ElevatedButton", key: "masBtn", labelText: isEs ? "Cargar mas" : "Load more", labelTextEn: "Load more", onPressed: { event: "loadMore" } });
-  celdas.push({ type: "TextButton", key: "otraVezBtn", labelText: isEs ? "Otra sorpresa" : "Surprise again", labelTextEn: "Surprise again", onPressed: { event: "randomTag" } });
-  return {
-    type: "ListView",
-    flex: 12,
-    columns: 3,
-    items: celdas,
-    onEndReached: { event: "loadMore" },
-    loadingMore: loading === true && posts.length > 0,
-    done: hasMore === false,
-    padding: 12,
-  };
-}
-
 // v2.10.4: historial de tags buscados (dedupe, el nuevo queda primero)
 async function addQhist(q) {
   q = normalizeQuery(q);
@@ -1296,7 +1283,6 @@ async function screenInterna({ state, lang, activeTheme }) {
   if (state.soloHD === undefined) {
     try { soloHD = (await kino.storage.get(HD_KEY)) === "1"; } catch (_) { soloHD = false; }
   }
-  var parrilla = null; // v2.10.6: la parrilla ListView cuando hay resultados
 
   if (state.view === "detail" && state.detailPost) {
     var p = state.detailPost;
@@ -1595,16 +1581,23 @@ async function screenInterna({ state, lang, activeTheme }) {
           body.push({ type: "Text", text: isEs ? "Destacado de hoy" : "Today's pick", style: "caption", color: "muted" });
           body.push({ type: "Card", key: "heroDestacado", onTap: { event: "openDetail", arg: JSON.stringify({ id: destHoy.id, sourceId: destHoy.sourceId }) }, children: [{ type: "Image", url: destHoy.sample || destHoy.preview || destHoy.file, aspect: "16:9", fit: "cover" }] });
         }
-        // v2.10.6: parrilla ListView con scroll infinito (raiz en layout fill)
-        parrilla = cuerpoParrilla(posts, isEs, state, source, loading, hasMore);
+        body = body.concat(postGrid(posts, isEs, { mix: !!(source && source.id === "mix"), selMode: state.selMode === true, selIds: Array.isArray(state.selIds) ? state.selIds : [] }));
+        if (state.masMsg) body.push({ type: "Text", text: state.masMsg, style: "caption", color: "muted" });
+        if (hasMore && posts.length > 0) {
+          body.push({
+            type: "ElevatedButton",
+            labelText: isEs ? "Cargar mas" : "Load more",
+            labelTextEn: "Load more",
+            onPressed: { event: "loadMore" },
+          });
+        }
+        body.push({ type: "TextButton", key: "otraVezBtn", labelText: isEs ? "Otra sorpresa" : "Surprise again", labelTextEn: "Surprise again", onPressed: { event: "randomTag" } });
       }
     }
   }
 
   return {
     type: "Scaffold",
-    // v2.10.6: con "fill" el flex reparte altura y la ListView se desplaza sola
-    layout: parrilla ? "fill" : "scroll",
     appBar: {
       type: "AppBar",
       mergeWithKinoBar: true,
@@ -1621,12 +1614,10 @@ async function screenInterna({ state, lang, activeTheme }) {
       },
     },
     bottomNavigationBar: navBar(isEs, tab === "creadores" ? "browse" : tab),
-    body: parrilla
-      ? { type: "Column", children: [{ type: "Column", padding: 12, gap: 10, children: body }, parrilla] }
-      : {
-          type: "SingleChildScrollView",
-          children: [{ type: "Column", padding: 12, gap: 10, children: body }],
-        },
+    body: {
+      type: "SingleChildScrollView",
+      children: [{ type: "Column", padding: 12, gap: 10, children: body }],
+    },
   };
 }
 
