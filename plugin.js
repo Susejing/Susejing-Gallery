@@ -41,7 +41,7 @@
 // v2.10.2 «EL PERMISO DE RED»: manifiesto con «fetchHosts»: "any" — con el permiso de red
 // aprobado por su dueño, kino.fetch llega a cualquier sitio público https (adiós hojas de hosts
 // por cada fuente nueva). El aviso de «Host no permitido» ahora enseña dónde aprobar.
-const VERSION = "2.10.4";
+const VERSION = "2.10.5";
 // v2.10.3 «LA MUESTRA ARREGLADA»: fix en Wallhaven — thumb usaba una variable que no
 // existía («sample» is not defined) y la fuente moría al abrirse. Ahora usa la muestra
 // mediana de la API (thumbs.large) como las demás fuentes.
@@ -53,6 +53,13 @@ const VERSION = "2.10.4";
 // fuente bajo cada foto), modo seleccion para favoritar en lote y «Otra
 // sorpresa» al final de la parrilla. (Transiciones animadas: el SDK de
 // Kino aun no las expone.)
+// v2.10.5 «LA PARRILLA DE VUELTA»: la parrilla infinita de 2.10.4 (una
+// ListView propia) el Kino del telefono no la dibuja: solo se veia el
+// Destacado. Vuelve la parrilla de siempre (GridView + «Cargar mas»),
+// conservando todo lo demas: Mixto con la fuente bajo cada foto, modo
+// seleccion, historial, compacto, zoom y 1080p recordado. El scroll
+// infinito regresa cuando confirmemos que el Kino del telefono soporta
+// ListView con paginacion.
 const RAW_BASE = "https://raw.githubusercontent.com/";
 const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
@@ -1126,16 +1133,16 @@ function logosKids(isEs, activeTheme) {
   return kids;
 }
 
-/* v2.10.4 «LA COMODIDAD»: parrilla propia de Explorar. Un ListView con
- * columnas que se desplaza solo: onEndReached pide la pagina siguiente
- * cuando llegas al final («Cargar mas» queda como respaldo). En la fuente
- * Mixto cada foto lleva el nombre de su fuente debajo; en modo seleccion
- * las marcadas se pintan con borde.
+/* v2.10.5: celdas de la parrilla. En la fuente Mixto cada foto lleva el
+ * nombre de su fuente debajo; en modo seleccion las marcadas se pintan
+ * con borde y el toque suma a «Favoritar (N)».
  */
 function gridLista(posts, isEs, opts) {
   var mix = opts && opts.mix;
   var selMode = opts && opts.selMode;
-  var selSet = (opts && opts.selSet) || {};
+  var selIds2 = (opts && opts.selIds) || [];
+  var selSet = {};
+  for (var isg = 0; isg < selIds2.length; isg++) selSet[selIds2[isg]] = true;
   return posts.map(function (p) {
     var kids = [{ type: "Image", url: p.thumb || p.preview || p.sample || p.file, aspect: "1:1", fit: "cover" }];
     if (mix) kids.push({ type: "Text", text: fuenteNombre(p.sourceId), style: "caption", color: "muted" });
@@ -1150,28 +1157,6 @@ function gridLista(posts, isEs, opts) {
     if (selMode && selSet[postKey(p)]) card.border = { width: 3, color: "primary" };
     return card;
   });
-}
-
-function cuerpoParrilla(posts, isEs, state, source, loading, hasMore) {
-  var mix = !!(source && source.id === "mix");
-  var selMode = state.selMode === true;
-  var selSet = {};
-  var sel = Array.isArray(state.selIds) ? state.selIds : [];
-  for (var is2 = 0; is2 < sel.length; is2++) selSet[sel[is2]] = true;
-  var celdas = gridLista(posts, isEs, { mix: mix, selMode: selMode, selSet: selSet });
-  if (state.masMsg) celdas.push({ type: "Text", text: state.masMsg, style: "caption", color: "muted" });
-  if (hasMore) celdas.push({ type: "ElevatedButton", key: "masBtn", labelText: isEs ? "Cargar mas" : "Load more", labelTextEn: "Load more", onPressed: { event: "loadMore" } });
-  celdas.push({ type: "TextButton", key: "otraVezBtn", labelText: isEs ? "Otra sorpresa" : "Surprise again", labelTextEn: "Surprise again", onPressed: { event: "randomTag" } });
-  return {
-    type: "ListView",
-    flex: 12,
-    columns: 3,
-    items: celdas,
-    onEndReached: { event: "loadMore" },
-    loadingMore: loading === true && posts.length > 0,
-    done: hasMore === false,
-    padding: 12,
-  };
 }
 
 // v2.10.4: historial de tags buscados (dedupe, el nuevo queda primero)
@@ -1208,7 +1193,7 @@ async function fetchPostsMixto(state) {
   };
 }
 
-function postGrid(posts, isEs, conMas) {
+function postGrid(posts, isEs, opts) {
   if (!posts.length) {
     return [{ type: "Text", text: isEs ? "Sin resultados" : "No results", style: "body", color: "muted" }];
   }
@@ -1217,19 +1202,9 @@ function postGrid(posts, isEs, conMas) {
     crossAxisCount: 3,
     mainAxisSpacing: 6,
     crossAxisSpacing: 6,
-    children: posts.map(function (p) {
-      return {
-        type: "Card",
-        key: "p_" + p.sourceId + "_" + p.id,
-        onTap: { event: "openDetail", arg: JSON.stringify({ id: p.id, sourceId: p.sourceId }) },
-        children: [{
-          type: "Image",
-          url: p.thumb || p.preview || p.sample || p.file,
-          aspect: "1:1",
-          fit: "cover",
-        }],
-      };
-    }),
+    // v2.10.5: Mixto muestra la fuente bajo cada foto; el modo seleccion
+    // marca con borde y sus toques suman a «Favoritar (N)».
+    children: gridLista(posts, isEs, opts || {}),
   }];
 }
 
@@ -1294,7 +1269,6 @@ async function screenInterna({ state, lang, activeTheme }) {
   if (state.soloHD === undefined) {
     try { soloHD = (await kino.storage.get(HD_KEY)) === "1"; } catch (_) { soloHD = false; }
   }
-  var parrilla = null; // v2.10.4: la parrilla ListView cuando hay resultados
 
   if (state.view === "detail" && state.detailPost) {
     var p = state.detailPost;
@@ -1593,8 +1567,17 @@ async function screenInterna({ state, lang, activeTheme }) {
           body.push({ type: "Text", text: isEs ? "Destacado de hoy" : "Today's pick", style: "caption", color: "muted" });
           body.push({ type: "Card", key: "heroDestacado", onTap: { event: "openDetail", arg: JSON.stringify({ id: destHoy.id, sourceId: destHoy.sourceId }) }, children: [{ type: "Image", url: destHoy.sample || destHoy.preview || destHoy.file, aspect: "16:9", fit: "cover" }] });
         }
-        // v2.10.4: la parrilla es un ListView propio con scroll infinito
-        parrilla = cuerpoParrilla(posts, isEs, state, source, loading, hasMore);
+        body = body.concat(postGrid(posts, isEs, { mix: !!(source && source.id === "mix"), selMode: state.selMode === true, selIds: Array.isArray(state.selIds) ? state.selIds : [] }));
+        if (state.masMsg) body.push({ type: "Text", text: state.masMsg, style: "caption", color: "muted" });
+        if (hasMore && posts.length > 0) {
+          body.push({
+            type: "ElevatedButton",
+            labelText: isEs ? "Cargar mas" : "Load more",
+            labelTextEn: "Load more",
+            onPressed: { event: "loadMore" },
+          });
+        }
+        body.push({ type: "TextButton", key: "otraVezBtn", labelText: isEs ? "Otra sorpresa" : "Surprise again", labelTextEn: "Surprise again", onPressed: { event: "randomTag" } });
       }
     }
   }
@@ -1617,12 +1600,10 @@ async function screenInterna({ state, lang, activeTheme }) {
       },
     },
     bottomNavigationBar: navBar(isEs, tab === "creadores" ? "browse" : tab),
-    body: parrilla
-      ? { type: "Column", children: [{ type: "Column", padding: 12, gap: 10, children: body }, parrilla] }
-      : {
-          type: "SingleChildScrollView",
-          children: [{ type: "Column", padding: 12, gap: 10, children: body }],
-        },
+    body: {
+      type: "SingleChildScrollView",
+      children: [{ type: "Column", padding: 12, gap: 10, children: body }],
+    },
   };
 }
 
