@@ -36,6 +36,14 @@ https://raw.githubusercontent.com/Susejing/Susejing-Gallery/main/kino-plugin.jso
 Los fondos de imagen reales de toda la app requieren `appThemes` con assets empaquetados (apiVersion 26).  
 Usa el botón **Listo para tema** para guardar la URL como candidata y el plugin hermano [Susejing Themes](https://github.com/Susejing/Susejing-Themes).
 
+## Verificación de Telegram
+
+Susejing Gallery usa la verificación oficial de Kino: para usarlo hay que estar verificado en el [grupo de Telegram de Kino](https://t.me/Kinoapptv). Al instalar o actualizar, Kino te invita a unirte y vincular tu cuenta de Telegram (una sola vez por aparato); la primera vez que abras Susejing Gallery verás un candado con un botón **«Verificar ahora»** y otro para unirte al grupo.
+
+- La verificación se guarda en tu aparato y no caduca, pero se repite si reinstalas el plugin o si apagas «Dejar que sepa mi usuario de Telegram» en Ajustes.
+- Kino le da al plugin un identificador estable de tu Telegram (un pseudónimo), nunca tu nombre ni tu número.
+
+
 ## Requisitos
 
 Kino con soporte de pantallas (`apiVersion` 19 / Kino 0.9.81+ recomendado).
