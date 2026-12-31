@@ -40,7 +40,18 @@
 // v2.10.2 «EL PERMISO DE RED»: manifiesto con «fetchHosts»: "any" — con el permiso de red
 // aprobado por su dueño, kino.fetch llega a cualquier sitio público https (adiós hojas de hosts
 // por cada fuente nueva). El aviso de «Host no permitido» ahora enseña dónde aprobar.
-const VERSION = "2.11.1";
+const VERSION = "2.11.2";
+// 2.11.2 «LA LISTA QUE SÍ PINTA»: (1) LA CURA DE LA TIENDA VACÍA: la
+// ListView de la 2.11.1 recibía sus hijos en «children», pero una
+// ListView lee sus hijos en «ITEMS» (las parrillas GridView sí usan
+// children): Kino validaba una lista con items [] y pintaba su estado
+// vacío «No hay nada para mostrar». Los hijos van en items y la
+// tienda vuelve a pintar (el kit runner lo cazó: items vacío).
+// (2) LA ESCALA DE ESPACIO: el contrato solo dibuja gaps, márgenes y
+// paddings de la escala [0,4,8,12,16,24,32,48] — los aires de la
+// vitrina (10, 18, 2, 14 y 5) se soltaban en silencio: todos los
+// nodos nuevos de la tienda quedan en la escala (12, 16, 8 y 4), con
+// su aire de verdad.
 // 2.11.1 «EL VISOR CON FLECHAS»: (1) LA CURA DEL SCROLL DE LA TIENDA:
 // con el catálogo sin bajar la Tienda cae al plano fijo (21 packs) y
 // el SingleChildScrollView construía TODO de golpe: la lista se
@@ -158,12 +169,12 @@ function sjTgVista(razon) {
   } catch (e) { /* sin pluginApiVersion: los otros dos botones bastan */ }
   return {
     type: 'Scaffold', key: 'sjTgCandado',
-    body: { type: 'SingleChildScrollView', key: 'sjTgScroll', children: [{ type: 'Column', key: 'sjTgCol', mainAxisAlignment: 'center', crossAxisAlignment: 'center', padding: 24, gap: 14, children: [
+    body: { type: 'SingleChildScrollView', key: 'sjTgScroll', children: [{ type: 'Column', key: 'sjTgCol', mainAxisAlignment: 'center', crossAxisAlignment: 'center', padding: 24, gap: 16, children: [
       { type: 'Icon', key: 'sjTgIcono', name: 'send', color: 'primary' },
       { type: 'Text', key: 'sjTgTitulo', style: 'h3', text: 'Verificación de Telegram', textEn: 'Telegram verification' },
       { type: 'Text', key: 'sjTgMsj', style: 'p', text: t[0], textEn: t[1] },
       { type: 'Text', key: 'sjTgNota', style: 'caption', color: 'muted', text: 'El plugin comprueba con Kino, más o menos una vez al día, que sigues en el grupo de Telegram de Kino (t.me/Kinoapptv).', textEn: "The plugin checks with Kino, about once a day, that you are still in Kino's Telegram group (t.me/Kinoapptv)." },
-      { type: 'Column', key: 'sjTgBotones', gap: 10, crossAxisAlignment: 'center', children: botones }
+      { type: 'Column', key: 'sjTgBotones', gap: 12, crossAxisAlignment: 'center', children: botones }
     ] }] }
   };
 }
@@ -657,7 +668,7 @@ function filasColores(sel, isEs, ctx) {
         onPressed: { event: "comboColores", arg: JSON.stringify({ ctx: ctx, a: COMBOS[cb][1], f: COMBOS[cb][2], t: COMBOS[cb][3] }) },
       });
     }
-    kids.push({ type: "Row", gap: 6, children: filaCx });
+    kids.push({ type: "Row", gap: 8, children: filaCx });
   }
   if (ctx === "img") {
     kids.push({ type: "Button", key: "combo_deriva", labelText: isEs ? "De la imagen (Kino)" : "From image (Kino)", labelTextEn: "From image (Kino)", onPressed: { event: "comboColores", arg: JSON.stringify({ ctx: ctx, deriva: true }) } });
@@ -682,7 +693,7 @@ function filasColores(sel, isEs, ctx) {
           onPressed: { event: "colorTema", arg: JSON.stringify({ rol: rol, hex: activo ? null : hex, ctx: ctx }) },
         });
       }
-      kids.push({ type: "Row", gap: 6, children: fila });
+      kids.push({ type: "Row", gap: 8, children: fila });
     }
   }
   return kids;
@@ -940,7 +951,7 @@ function cabeceraCreador(cr, suyos, isEs) {
   }
   fila.push({
     type: "Column", flex: 1, background: "surfaceVariant",
-    padding: { x: 12, top: 10, bottom: 10 }, gap: 2,
+    padding: { x: 12, top: 8, bottom: 8 }, gap: 4,
     children: [
       { type: "Text", text: cr.nombre, style: "h5", bold: true, maxLines: 1 },
       {
@@ -997,7 +1008,7 @@ function heroTienda(cuenta, isEs) {
   ];
   for (var i = 0; i < CUENTAS.length; i++) {
     fila.push({
-      type: "Column", gap: 2,
+      type: "Column", gap: 4,
       children: [
         { type: "Text", text: String(CUENTAS[i][0]), style: "h3", bold: true },
         { type: "Text", text: CUENTAS[i][1], style: "caption", maxLines: 1 },
@@ -1008,10 +1019,10 @@ function heroTienda(cuenta, isEs) {
     type: "Card", key: "tiendaHero", flush: true, borderRadius: "large",
     background: "primaryContainer",
     children: [{
-      type: "Column", padding: 14, gap: 10,
+      type: "Column", padding: 16, gap: 12,
       children: [
         { type: "Text", text: isEs ? "Tienda de creadores" : "Creators store", style: "title" },
-        { type: "Row", gap: 18, children: fila },
+        { type: "Row", gap: 16, children: fila },
         { type: "Row", gap: 8, children: [
           {
             type: "ElevatedButton", key: "recatalogBtn",
@@ -1020,7 +1031,7 @@ function heroTienda(cuenta, isEs) {
             onPressed: { event: "recatalog" },
           },
           {
-            type: "OutlinedButton", key: "sorprendemeBtn",
+            type: "Button", variant: "secondary", key: "sorprendemeBtn",
             labelText: isEs ? "Sorpréndeme un tema" : "Surprise me a theme",
             labelTextEn: "Surprise me a theme",
             onPressed: { event: "sorprendeme" },
@@ -1078,7 +1089,7 @@ function themePackCards(catalogo, isEs) {
         }],
       });
     } else {
-      arriba.push({ type: "Column", padding: { x: 14, top: 12 }, children: [
+      arriba.push({ type: "Column", padding: { x: 16, top: 12 }, children: [
         { type: "Text", text: isEs ? "Sin portada ahora mismo · toca Refrescar catálogo" : "No cover right now · tap Refresh catalog", style: "caption", color: "muted" },
       ] });
     }
@@ -1097,7 +1108,7 @@ function themePackCards(catalogo, isEs) {
     ];
     if (pack.hasScreen) {
       btns.push({
-        type: "OutlinedButton",
+        type: "Button", variant: "secondary",
         key: "open_" + pack.id,
         labelText: isEs ? "Abrir y aplicar" : "Open and apply",
         labelTextEn: "Open and apply",
@@ -1114,7 +1125,7 @@ function themePackCards(catalogo, isEs) {
       tooltip: isEs ? "Ver los temas del pack" : "View the pack's themes",
       children: arriba.concat([{
         type: "Column", background: "surfaceVariant",
-        padding: { x: 12, top: 8, bottom: 10 }, gap: 6,
+        padding: { x: 12, top: 8, bottom: 8 }, gap: 8,
         children: banda,
       }]),
     };
@@ -1137,7 +1148,7 @@ function packDetalleView(pack, idx, isEs, state) {
       body: { type: "SingleChildScrollView", children: [{ type: "Column", padding: 16, gap: 12, children: [
         { type: "Text", text: isEs ? "No pude leer el catálogo de este pack ahora mismo." : "Could not read this pack's catalog right now.", style: "body", color: "muted" },
         { type: "ElevatedButton", labelText: isEs ? "Reintentar" : "Retry", labelTextEn: "Retry", onPressed: { event: "recatalog" } },
-        { type: "OutlinedButton", labelText: isEs ? "Volver" : "Back", labelTextEn: "Back", onPressed: { event: "closePack" } },
+        { type: "Button", variant: "secondary", labelText: isEs ? "Volver" : "Back", labelTextEn: "Back", onPressed: { event: "closePack" } },
       ] }] },
     };
   }
@@ -1171,8 +1182,8 @@ function packDetalleView(pack, idx, isEs, state) {
   }
   // LA FLECHERA: anterior / contador / siguiente (y también con swipe).
   kids.push({ type: "Row", gap: 8, children: [
-    { type: "OutlinedButton", key: "prevT", labelText: isEs ? "← Anterior" : "← Prev", labelTextEn: "← Prev", onPressed: { event: "themePrev" } },
-    { type: "OutlinedButton", key: "nextT", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: { event: "themeNext" } },
+    { type: "Button", variant: "secondary", key: "prevT", labelText: isEs ? "← Anterior" : "← Prev", labelTextEn: "← Prev", onPressed: { event: "themePrev" } },
+    { type: "Button", variant: "secondary", key: "nextT", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: { event: "themeNext" } },
   ] });
   // v2.0.0: el tema del pack convertido directo desde su portada, con
   // la paleta REAL que ya venía en el manifiesto del pack — ahora
@@ -1197,14 +1208,14 @@ function packDetalleView(pack, idx, isEs, state) {
     });
   }
   kids.push({ type: "ElevatedButton", labelText: isEs ? "Aplicar tema" : "Apply theme", labelTextEn: "Apply theme", onPressed: { go: { plugin: { repo: pack.repo } } } });
-  kids.push({ type: "OutlinedButton", labelText: isEs ? "Instalar pack" : "Install pack", labelTextEn: "Install pack", onPressed: { go: { installPlugin: { repo: pack.repo } } } });
-  kids.push({ type: "OutlinedButton", labelText: isEs ? "Volver a la tienda" : "Back to store", labelTextEn: "Back to store", onPressed: { event: "closePack" } });
+  kids.push({ type: "Button", variant: "secondary", labelText: isEs ? "Instalar pack" : "Install pack", labelTextEn: "Install pack", onPressed: { go: { installPlugin: { repo: pack.repo } } } });
+  kids.push({ type: "Button", variant: "secondary", labelText: isEs ? "Volver a la tienda" : "Back to store", labelTextEn: "Back to store", onPressed: { event: "closePack" } });
   return {
     type: "Scaffold",
     appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: pos,
       leading: { type: "IconButton", icon: "arrow_back", labelText: isEs ? "Volver" : "Back", onPressed: { event: "closePack" } } },
     body: { type: "SingleChildScrollView", children: [{
-      type: "Column", padding: 14, gap: 10,
+      type: "Column", padding: 16, gap: 12,
       onSwipeLeft: { event: "themeNext" }, onSwipeRight: { event: "themePrev" },
       children: kids,
     }] },
@@ -1307,12 +1318,12 @@ function misTemasView(mis, isEs, state, activeTheme) {
       onPressed: { event: "usarTema", arg: JSON.stringify({ tipo: m.tipo === "pack" ? "pack" : "imagen", id: m.fuenteId || "", payload: payloadMis }) },
     });
     kidsCard.push({
-      type: "OutlinedButton",
+      type: "Button", variant: "secondary",
       labelText: isEs ? "Colores" : "Colors", labelTextEn: "Colors",
       onPressed: { event: "editarColores", arg: m.id },
     });
     kidsCard.push({
-      type: "OutlinedButton",
+      type: "Button", variant: "secondary",
       labelText: isEs ? "Quitar" : "Remove", labelTextEn: "Remove",
       onPressed: { event: "quitarTema", arg: m.id },
     });
@@ -1324,7 +1335,7 @@ function misTemasView(mis, isEs, state, activeTheme) {
       kidsCard = kidsCard.concat(filasColores(state.editColores, isEs, "mis:" + m.id));
       kidsCard.push({ type: "Row", gap: 8, children: [
         { type: "ElevatedButton", labelText: isEs ? "Guardar cambios" : "Save changes", labelTextEn: "Save changes", onPressed: { event: "guardarTema", arg: m.id } },
-        { type: "OutlinedButton", labelText: isEs ? "Cancelar" : "Cancel", labelTextEn: "Cancel", onPressed: { event: "cerrarEditor" } },
+        { type: "Button", variant: "secondary", labelText: isEs ? "Cancelar" : "Cancel", labelTextEn: "Cancel", onPressed: { event: "cerrarEditor" } },
       ] });
     }
     kids.push({ type: "Card", key: "misCard_" + (m.id || ("m" + i)), children: [{ type: "Column", padding: 12, gap: 8, children: kidsCard }] });
@@ -1367,15 +1378,20 @@ function logosKids(isEs, activeTheme) {
         onPressed: { event: "usarLogo", arg: lg[0] },
       });
     }
-    kids.push({ type: "Row", gap: 6, children: filaLg });
+    kids.push({ type: "Row", gap: 8, children: filaLg });
   }
-  kids.push({
-    type: activeTheme ? "OutlinedButton" : "ElevatedButton",
+  // v2.11.2: el botón de «logo original» también se pasa a Button con
+  // variant secondary (OutlinedButton ya no existe en el contrato: Kino
+  // lo soltaba entero y el botón no se pintaba).
+  var btnLogoOrig = {
+    type: activeTheme ? "Button" : "ElevatedButton",
     key: "logo_kino_original",
     labelText: isEs ? "Logo original de Kino" : "Kino\'s original logo",
     labelTextEn: "Kino\'s original logo",
     onPressed: { go: { useTheme: { theme: null } } },
-  });
+  };
+  if (activeTheme) btnLogoOrig.variant = "secondary";
+  kids.push(btnLogoOrig);
   return kids;
 }
 
@@ -1471,7 +1487,7 @@ export async function screen(ev) {
       type: "Scaffold",
       appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: "Diagnóstico Gallery",
         leading: { type: "IconButton", icon: "close", labelText: "Cerrar", onPressed: { close: true } } },
-      body: { type: "SingleChildScrollView", children: [{ type: "Column", padding: 16, gap: 10, children: [
+      body: { type: "SingleChildScrollView", children: [{ type: "Column", padding: 16, gap: 12, children: [
         { type: "Text", text: "Gallery no pudo pintar la pantalla", style: "title" },
         { type: "Text", text: msg, style: "body" },
         { type: "Text", text: pila || "(sin pila)", style: "caption", color: "muted" },
@@ -1485,7 +1501,7 @@ async function screenInterna({ state, lang, activeTheme }) {
     return { type: "Scaffold",
       appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: "Diagnóstico Gallery",
         leading: { type: "IconButton", icon: "close", labelText: "Cerrar", onPressed: { close: true } } },
-      body: { type: "SingleChildScrollView", children: [{ type: "Column", padding: 16, gap: 10, children: [
+      body: { type: "SingleChildScrollView", children: [{ type: "Column", padding: 16, gap: 12, children: [
         { type: "Text", text: "Un evento falló", style: "title" },
         { type: "Text", text: String(state.diagEvento), style: "body" },
         { type: "Text", text: "Manda esta captura al asistente.", style: "caption", color: "muted" },
@@ -1537,7 +1553,7 @@ async function screenInterna({ state, lang, activeTheme }) {
       for (var tj = ti; tj < Math.min(ti + 2, tags.length); tj++) {
         var tTxt = tags[tj].length > 18 ? tags[tj].slice(0, 17) + "…" : tags[tj];
         filaT.push({
-          type: "OutlinedButton",
+          type: "Button", variant: "secondary",
           key: "tag_" + tj,
           labelText: tTxt,
           labelTextEn: tTxt,
@@ -1563,7 +1579,7 @@ async function screenInterna({ state, lang, activeTheme }) {
     detailKids.push({ type: "ElevatedButton", labelText: fav ? (isEs ? "Quitar favorito" : "Unfavorite") : (isEs ? "Favorito" : "Favorite"), labelTextEn: fav ? "Unfavorite" : "Favorite", onPressed: { event: "toggleFav" } });
     detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Guardar imagen" : "Save image", labelTextEn: "Save image", onPressed: { event: "shareImg" } });
     // v2.9.9: copiar el enlace de la imagen (Kino muestra su propio toast).
-    detailKids.push({ type: "OutlinedButton", key: "copyUrlBtn", labelText: isEs ? "Copiar enlace" : "Copy link", labelTextEn: "Copy link", onPressed: { go: { copy: { text: String(p.sample || p.file || p.preview || ""), label: isEs ? "Enlace de la imagen" : "Image link" } } } });
+    detailKids.push({ type: "Button", variant: "secondary", key: "copyUrlBtn", labelText: isEs ? "Copiar enlace" : "Copy link", labelTextEn: "Copy link", onPressed: { go: { copy: { text: String(p.sample || p.file || p.preview || ""), label: isEs ? "Enlace de la imagen" : "Image link" } } } });
     // v2.9.9: guardar esta imagen en una colección propia.
     if (cols.length) {
       var optCols = [];
@@ -1597,8 +1613,13 @@ async function screenInterna({ state, lang, activeTheme }) {
         onPressed: { event: "usarTema", arg: JSON.stringify({ tipo: "imagen", id: p.id, peso: p.size || 0, payload: payloadTema }) },
       });
     }
-    detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Abrir imagen" : "Open image", labelTextEn: "Open image", onPressed: { go: { url: p.file || p.sample || p.preview } } });
-    detailKids.push({ type: "OutlinedButton", labelText: isEs ? "Volver" : "Back", labelTextEn: "Back", onPressed: { event: "closeDetail" } });
+    // v2.11.2: go.url pide OBJETO { href, title } (https) — con la
+    // cadena pelada Kino soltaba el botón entero.
+    var abrirImg = String(p.file || p.sample || p.preview || "");
+    if (abrirImg.indexOf("https://") === 0) {
+      detailKids.push({ type: "ElevatedButton", labelText: isEs ? "Abrir imagen" : "Open image", labelTextEn: "Open image", onPressed: { go: { url: { href: abrirImg.slice(0, 2048), title: (isEs ? "Imagen de la galería" : "Gallery image").slice(0, 60) } } } });
+    }
+    detailKids.push({ type: "Button", variant: "secondary", labelText: isEs ? "Volver" : "Back", labelTextEn: "Back", onPressed: { event: "closeDetail" } });
     return {
       type: "Scaffold",
       appBar: { type: "AppBar", mergeWithKinoBar: true, dense: true, title: posTxt || "Susejing Gallery",
@@ -1687,7 +1708,7 @@ async function screenInterna({ state, lang, activeTheme }) {
           var ccC = chipsCols[cbC];
           filaCc.push({ type: "Button", key: "colChip_" + cbC, variant: (state.colSel || "") === ccC.id ? "primary" : "secondary", labelText: ccC.nombre, labelTextEn: ccC.nombre, onPressed: { event: "colSel", arg: ccC.id } });
         }
-        body.push({ type: "Row", gap: 6, children: filaCc });
+        body.push({ type: "Row", gap: 8, children: filaCc });
       }
     }
     var favsVer = favs;
@@ -1767,9 +1788,9 @@ async function screenInterna({ state, lang, activeTheme }) {
         for (var chB = chF; chB < Math.min(chF + 2, CHIPS_BUSQUEDA.length); chB++) {
           filaCh.push({ type: "Button", key: "chip_" + chB, variant: query === CHIPS_BUSQUEDA[chB][0] ? "primary" : "secondary", labelText: isEs ? CHIPS_BUSQUEDA[chB][1] : CHIPS_BUSQUEDA[chB][2], labelTextEn: CHIPS_BUSQUEDA[chB][2], onPressed: { event: "search", arg: CHIPS_BUSQUEDA[chB][0] } });
         }
-        body.push({ type: "Row", gap: 6, children: filaCh });
+        body.push({ type: "Row", gap: 8, children: filaCh });
       }
-      body.push({ type: "Row", gap: 6, children: [
+      body.push({ type: "Row", gap: 8, children: [
         { type: "Button", key: "hdBtn", variant: soloHD === true ? "primary" : "secondary", labelText: isEs ? "Solo 1080p" : "1080p only", labelTextEn: "1080p only", onPressed: { event: "toggleHD" } },
         { type: "Button", key: "randBtn", variant: "secondary", labelText: isEs ? "Sorpréndeme" : "Surprise me", labelTextEn: "Surprise me", onPressed: { event: "randomTag" } },
       ] });
@@ -1781,7 +1802,7 @@ async function screenInterna({ state, lang, activeTheme }) {
           for (var qh2 = qh; qh2 < Math.min(qh + 3, qhist.length); qh2++) {
             filaQ.push({ type: "Button", key: "qh_" + qh2, variant: "secondary", labelText: String(qhist[qh2]), labelTextEn: String(qhist[qh2]), onPressed: { event: "tagTap", arg: String(qhist[qh2]) } });
           }
-          body.push({ type: "Row", gap: 6, children: filaQ });
+          body.push({ type: "Row", gap: 8, children: filaQ });
         }
         body.push({ type: "TextButton", key: "qhClearBtn", labelText: isEs ? "Limpiar historial" : "Clear history", labelTextEn: "Clear history", onPressed: { event: "qhistClear" } });
       }
@@ -1789,7 +1810,7 @@ async function screenInterna({ state, lang, activeTheme }) {
       if (posts.length > 0) {
         var selKids = [{ type: "TextButton", key: "selBtn", labelText: state.selMode === true ? (isEs ? "Cancelar seleccion" : "Cancel selection") : (isEs ? "Seleccionar" : "Select"), labelTextEn: state.selMode === true ? "Cancel selection" : "Select", onPressed: { event: "selMode" } }];
         if (state.selMode === true && Array.isArray(state.selIds) && state.selIds.length) selKids.push({ type: "ElevatedButton", key: "selFavBtn", labelText: (isEs ? "Favoritar (" : "Favorite (") + state.selIds.length + ")", labelTextEn: "Favorite (" + state.selIds.length + ")", onPressed: { event: "selFav" } });
-        body.push({ type: "Row", gap: 6, children: selKids });
+        body.push({ type: "Row", gap: 8, children: selKids });
       }
 
       if (loading && posts.length === 0) {
@@ -1851,13 +1872,13 @@ async function screenInterna({ state, lang, activeTheme }) {
     body: tab === "creadores"
       ? {
           type: "ListView", flex: 1, columns: 1,
-          children: body.map(function (n) {
-            return Object.assign({}, n, { margin: { x: 12, top: 5, bottom: 5 } });
+          items: body.map(function (n) {
+            return Object.assign({}, n, { margin: { x: 12, top: 8, bottom: 8 } });
           }),
         }
       : {
           type: "SingleChildScrollView",
-          children: [{ type: "Column", padding: 12, gap: 10, children: body }],
+          children: [{ type: "Column", padding: 12, gap: 12, children: body }],
         },
   };
 }
