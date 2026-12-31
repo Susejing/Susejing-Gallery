@@ -1,7 +1,7 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "2.11.2",
+  "version": "2.11.3",
   "apiVersion": 33,
   "entry": "plugin.js",
   "description": "La tienda de temas de Susejing: cada creador con su sección, portadas reales, y cualquier imagen se convierte en tu tema de Kino con un toque. Además galería de imágenes multi-fuente con favoritos, colecciones e historial.",
@@ -41,7 +41,8 @@
   "capabilities": [
     "screen",
     "identity",
-    "vault"
+    "vault",
+    "storageLarge"
   ],
   "screen": {
     "label": "Susejing Gallery",
@@ -621,6 +622,6 @@
   "debug": false,
   "signature": {
     "authorKey": "be399eb52081ebfee672d8dc768ee2ddb3c141a0fd55f8238c8c2290add57e7a",
-    "value": "7be887dd2fd4b3b6fafef28291a2a7e1601e3b9c982ec1eeb6bf7d055078cda48a34ac120401731f3831f8cdb5ef1e0a7dbb840e73d159348fd16cbc1af3d10f"
+    "value": "84bdd01be4753ab3daa72819a4bb18b2bc04e6b64a0b788bb18f014538fa87e83652304ab208d34e4f80fc5730c03eea1d9fcb07bcdb3b4c8470f7bd8a2ab408"
   }
 }
