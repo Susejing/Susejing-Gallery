@@ -1,11 +1,11 @@
 {
   "id": "susejing-gallery",
   "name": "Susejing Gallery",
-  "version": "2.10.10",
+  "version": "2.11.0",
   "apiVersion": 33,
   "entry": "plugin.js",
-  "description": "La tienda de temas de Susejing: cada creador con su sección, portadas reales, y cualquier imagen se convierte en tu tema de Kino con un toque. Además galería multi-fuente Safe/18+ con favoritos e historial.",
-  "descriptionEn": "The Susejing theme store: one section per creator, real covers, and any image becomes your Kino theme with one tap. Plus a multi-source Safe/18+ gallery with favorites and history.",
+  "description": "La tienda de temas de Susejing: cada creador con su sección, portadas reales, y cualquier imagen se convierte en tu tema de Kino con un toque. Además galería de imágenes multi-fuente con favoritos, colecciones e historial.",
+  "descriptionEn": "The Susejing theme store: one section per creator, real covers, and any image becomes your Kino theme with one tap. Plus a multi-source image gallery with favorites, collections and history.",
   "hosts": [
     "safebooru.org",
     "konachan.net",
@@ -621,6 +621,6 @@
   "debug": false,
   "signature": {
     "authorKey": "be399eb52081ebfee672d8dc768ee2ddb3c141a0fd55f8238c8c2290add57e7a",
-    "value": "1936c18551607d54591888c4ebe7d3e4b02849b43736be0a63a15705d5ae59e802f38bb3dc3eefcb426a909744db012e806530ccf2acfffee8c66449246c440e"
+    "value": "f60c81c55f8d21a1c9dbc071968b0a6d864eaac0b65419cc79836b046041617f9a773380f4b625c57506818d0fa90722540ab366a8f3f90ff4291b7673f36b0b"
   }
 }

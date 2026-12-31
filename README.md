@@ -7,17 +7,17 @@ Galería multi-fuente de imágenes anime / galgames / wallpapers para **Kino**.
 **Safe:** Safebooru · Konachan (safe) · Wallhaven  
 **18+:** Yande.re · Konachan (r18) · Danbooru · Gelbooru
 
-## Funciones (v0.5.0)
+## Funciones (v2.11.0)
 
-- Pestañas Safe / 18+
+- Explorar: pestañas Safe / 18+ (la 18+ pide el PIN parental de Kino)
 - Búsqueda por tags + chips populares + tags recientes
-- Favoritos e historial (con filtro de búsqueda)
-- Colecciones personalizadas
-- Candidatos a tema («Listo para tema»)
+- **Tienda de creadores** en la barra inferior: hero con contadores, tarjeta por creador, packs con su vitrina de temas
+- **Sorpréndeme un tema**: un tema al azar del catálogo, directo a la ventana de muestra
+- Favoritos, colecciones personalizadas e historial
 - Vista detalle a pantalla completa, zoom, estirar pantalla, resolución
 - Abrir original · Descargar · Compartir · Copiar URL · Tags
 - Swipe izquierda/derecha entre imágenes de la lista actual
-- Enlace a **Susejing Themes**
+- «Usar como tema»: cualquier imagen se convierte en tu tema de Kino, con paleta a elegir
 
 ## Instalar en Kino
 

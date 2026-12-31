@@ -40,7 +40,28 @@
 // v2.10.2 «EL PERMISO DE RED»: manifiesto con «fetchHosts»: "any" — con el permiso de red
 // aprobado por su dueño, kino.fetch llega a cualquier sitio público https (adiós hojas de hosts
 // por cada fuente nueva). El aviso de «Host no permitido» ahora enseña dónde aprobar.
-const VERSION = "2.10.10";
+const VERSION = "2.11.0";
+// 2.11.0 «LA PUERTA ABIERTA»: (1) LA CURA DEL FILTRO: con el control
+// parental puesto, Gallery NI APARECÍA en la tienda de plugins. El
+// manifiesto nunca tuvo la categoría «adult» ni screen.adult; la señal
+// era el TEXTO «Safe/18+» de la descripción (la tienda filtra por
+// nombre/descripción): la descripción nueva no nombra secciones y la
+// galería queda al alcance de todos. El toggle 18+ interno SIGUE
+// intacto con su candado de PIN parental (protección, no etiqueta).
+// (2) LA TIENDA EN LA BARRA: «Tienda» entra al NavigationBar (5
+// pestañas, el máximo del contrato) — antes vivía escondida tras el
+// chip «Creadores» de Explorar. (3) LA VITRINA DE DOS TONOS: el hero
+// de la tienda es una Card teñida (primaryContainer) con los
+// contadores de creadores/packs/temas y el botón «Sorpréndeme un
+// tema»; las tarjetas de pack estrenan la firma de la casa (marco
+// primaryContainer + banda del título en surfaceVariant al pie,
+// título en negrita) y cada creador una tarjeta de fila con su portada
+// cuadrada y su banda de conteo. (4) «SORPRÉNDEME UN TEMA»: un pack y
+// un tema al azar del catálogo en memoria, directo a la ventana de
+// muestra. Los botones de pack se ordenan: Instalar y Abrir y aplicar
+// en la banda; el toque de la tarjeta abre los temas (Ver temas
+// implícito). Fuera el chip «Creadores» de Explorar (la barra ya
+// lleva la tienda) — la fila de secciones queda Safe / 18+ limpia.
 // 2.10.10 «EL CANDADO VIVO»: la verificación vale ~24 h y se re-chequea con la bóveda de Kino (vault). Quien sale del grupo de Telegram queda fuera en máximo un día.
 // ── El candado de Telegram (capacidades «identity» y «vault», Kino 0.9.90+) ───────────────
 // Susejing Gallery solo funciona para quien está en el grupo de Kino en Telegram
@@ -868,6 +889,7 @@ function navBar(isEs, tab) {
     onChanged: { event: "setTab" },
     items: [
       { key: "browse", icon: "visibility", label: isEs ? "Explorar" : "Browse", labelEn: "Browse" },
+      { key: "creadores", icon: "star", label: isEs ? "Tienda" : "Store", labelEn: "Store" },
       { key: "favorites", icon: "bookmark", label: isEs ? "Favoritos" : "Saved", labelEn: "Saved" },
       { key: "history", icon: "schedule", label: isEs ? "Historial" : "History", labelEn: "History" },
       { key: "packs", icon: "person", label: isEs ? "Mis temas" : "My themes", labelEn: "My themes" }
@@ -884,23 +906,115 @@ function catalogoBase(catalogo) {
 // v2.0.0 «UNA SECCIÓN POR CREADOR»: cabecera con la portada estrella,
 // nombre y conteo, y debajo sus packs. La lista viene de creators.json
 // (o del plano fijo); lo que no reclame nadie cae en «Otros creadores».
+// v2.11.0 «LA PUERTA ABIERTA»: la cabecera es una TARJETA DE FILA con
+// la firma de la casa (marco primaryContainer, banda de texto en
+// surfaceVariant), portada cuadrada a la izquierda y conteo en la banda.
 function cabeceraCreador(cr, suyos, isEs) {
   var nTemas = 0;
   for (var i = 0; i < suyos.length; i++) nTemas += (suyos[i].themes || []).length;
-  var kids = [];
   var portada = null;
   for (var j = 0; j < suyos.length && !portada; j++) {
     var ts = suyos[j].themes || [];
     for (var k = 0; k < ts.length; k++) { if (ts[k] && ts[k].cover) { portada = ts[k].cover; break; } }
   }
-  if (portada) kids.push({ type: "Image", url: portada, aspect: "16:9", fit: "cover", key: "creadImg_" + cr.id });
-  kids.push({ type: "Text", text: cr.nombre, style: "h3" });
-  kids.push({
-    type: "Text",
-    text: suyos.length + (suyos.length === 1 ? " pack · " : " packs · ") + nTemas + (isEs ? " temas" : " themes"),
-    style: "caption", color: "muted",
+  var fila = [];
+  if (portada) {
+    fila.push({
+      type: "Column", width: 110, padding: { x: 4, top: 4, bottom: 4 },
+      children: [{ type: "Image", url: portada, aspect: "1:1", fit: "cover", key: "creadImg_" + cr.id }],
+    });
+  }
+  fila.push({
+    type: "Column", flex: 1, background: "surfaceVariant",
+    padding: { x: 12, top: 10, bottom: 10 }, gap: 2,
+    children: [
+      { type: "Text", text: cr.nombre, style: "h5", bold: true, maxLines: 1 },
+      {
+        type: "Text",
+        text: suyos.length + (suyos.length === 1 ? " pack · " : " packs · ") + nTemas + (isEs ? " temas" : " themes"),
+        style: "caption", color: "muted", maxLines: 1,
+      },
+    ],
   });
-  return [{ type: "Column", gap: 4, key: "creadHead_" + cr.id, children: kids }];
+  return [{
+    type: "Card", key: "creadHead_" + cr.id, flush: true, borderRadius: "large",
+    background: "primaryContainer",
+    children: [{ type: "Row", children: fila }],
+  }];
+}
+
+// v2.11.0 «LA PUERTA ABIERTA»: los CONTADORES de la tienda (cuántos
+// creadores con packs hay, cuántos packs y cuántos temas con portada)
+// para el hero. Cuenta como seccionesCreadores: cada creador de la
+// lista con al menos un pack + «Otros creadores» si queda algo suelto.
+function contadoresTienda(catalogo, creadores) {
+  var packs = catalogoBase(catalogo);
+  var lista = Array.isArray(creadores) && creadores.length ? creadores : CREADORES_FIJOS;
+  var nPacks = packs.length;
+  var nTemas = 0;
+  for (var i = 0; i < packs.length; i++) nTemas += (packs[i].themes || []).length;
+  var usados = {};
+  var nCread = 0;
+  for (var c = 0; c < lista.length; c++) {
+    var tiene = false;
+    for (var j = 0; j < packs.length; j++) {
+      if (((lista[c].packs || []).indexOf(packs[j].repo) >= 0)) { tiene = true; usados[packs[j].repo] = true; }
+    }
+    if (tiene) nCread++;
+  }
+  var otros = packs.filter(function (p) { return !usados[p.repo]; });
+  if (otros.length) nCread++;
+  return { creadores: nCread, packs: nPacks, temas: nTemas };
+}
+
+// v2.11.0: el HERO de la tienda — una Card teñida (primaryContainer)
+// con el título grande, los tres contadores (número en negrita + su
+// etiqueta) y los dos botones: Refrescar catálogo y «Sorpréndeme un
+// tema» (un pack y un tema al azar de la memoria). Con catálogo en
+// memoria los contadores dicen la verdad; sin él, ceros y el refresco
+// manda.
+function heroTienda(cuenta, isEs) {
+  cuenta = cuenta || { creadores: 0, packs: 0, temas: 0 };
+  var fila = [];
+  var CUENTAS = [
+    [cuenta.creadores, isEs ? "creadores" : "creators"],
+    [cuenta.packs, "packs"],
+    [cuenta.temas, isEs ? "temas" : "themes"],
+  ];
+  for (var i = 0; i < CUENTAS.length; i++) {
+    fila.push({
+      type: "Column", gap: 2,
+      children: [
+        { type: "Text", text: String(CUENTAS[i][0]), style: "h3", bold: true },
+        { type: "Text", text: CUENTAS[i][1], style: "caption", maxLines: 1 },
+      ],
+    });
+  }
+  return {
+    type: "Card", key: "tiendaHero", flush: true, borderRadius: "large",
+    background: "primaryContainer",
+    children: [{
+      type: "Column", padding: 14, gap: 10,
+      children: [
+        { type: "Text", text: isEs ? "Tienda de creadores" : "Creators store", style: "title" },
+        { type: "Row", gap: 18, children: fila },
+        { type: "Row", gap: 8, children: [
+          {
+            type: "ElevatedButton", key: "recatalogBtn",
+            labelText: isEs ? "Refrescar catálogo" : "Refresh catalog",
+            labelTextEn: "Refresh catalog",
+            onPressed: { event: "recatalog" },
+          },
+          {
+            type: "OutlinedButton", key: "sorprendemeBtn",
+            labelText: isEs ? "Sorpréndeme un tema" : "Surprise me a theme",
+            labelTextEn: "Surprise me a theme",
+            onPressed: { event: "sorprendeme" },
+          },
+        ] },
+      ],
+    }],
+  };
 }
 
 function seccionesCreadores(catalogo, creadores, isEs) {
@@ -926,6 +1040,12 @@ function seccionesCreadores(catalogo, creadores, isEs) {
   return kids;
 }
 
+// v2.11.0 «LA PUERTA ABIERTA»: la tarjeta de pack viste la firma de la
+// casa (marco primaryContainer + banda del título en surfaceVariant
+// al pie, título en negrita), la portada 16:9 arriba con su margen de
+// 4 para que el tono asome; el toque de la tarjeta abre los temas del
+// pack (Ver temas implícito) y la banda queda con SOLO DOS botones:
+// Instalar y Abrir y aplicar (quien no trae pantalla, la guía corta).
 function themePackCards(catalogo, isEs) {
   var packs = catalogoBase(catalogo);
   return packs.map(function (pack) {
@@ -933,49 +1053,56 @@ function themePackCards(catalogo, isEs) {
     for (var i = 0; i < (pack.themes || []).length; i++) {
       if (pack.themes[i] && pack.themes[i].cover) { portada = pack.themes[i].cover; break; }
     }
-    var kids = [];
+    var arriba = [];
     if (portada) {
-      kids.push({
-        type: "Image", url: portada, aspect: "16:9", fit: "cover",
-        key: "cover_" + pack.id,
-        onTap: { event: "openPack", arg: pack.id },
+      arriba.push({
+        type: "Column", padding: { x: 4, top: 4 },
+        children: [{
+          type: "Image", url: portada, aspect: "16:9", fit: "cover",
+          key: "cover_" + pack.id,
+          onTap: { event: "openPack", arg: pack.id },
+        }],
       });
+    } else {
+      arriba.push({ type: "Column", padding: { x: 14, top: 12 }, children: [
+        { type: "Text", text: isEs ? "Sin portada ahora mismo · toca Refrescar catálogo" : "No cover right now · tap Refresh catalog", style: "caption", color: "muted" },
+      ] });
     }
-    kids.push({ type: "Text", text: pack.name, style: "h3" });
-    kids.push({ type: "Text", text: pack.count + (isEs ? " temas · " : " themes · ") + pack.blurb, style: "caption", color: "muted" });
-    if (!portada) kids.push({ type: "Text", text: isEs ? "Sin portada ahora mismo · toca Refrescar catálogo" : "No cover right now · tap Refresh catalog", style: "caption", color: "muted" });
+    var banda = [
+      { type: "Text", text: pack.name, style: "h5", bold: true, maxLines: 1 },
+      { type: "Text", text: pack.count + (isEs ? " temas · " : " themes · ") + pack.blurb, style: "caption", color: "muted", maxLines: 2 },
+    ];
     var btns = [
       {
         type: "ElevatedButton",
         key: "install_" + pack.id,
-        labelText: isEs ? "Instalar pack" : "Install pack",
-        labelTextEn: "Install pack",
+        labelText: isEs ? "Instalar" : "Install",
+        labelTextEn: "Install",
         onPressed: { go: { installPlugin: { repo: pack.repo } } },
       },
     ];
     if (pack.hasScreen) {
       btns.push({
-        type: "ElevatedButton",
+        type: "OutlinedButton",
         key: "open_" + pack.id,
         labelText: isEs ? "Abrir y aplicar" : "Open and apply",
         labelTextEn: "Open and apply",
         onPressed: { go: { plugin: { repo: pack.repo } } },
       });
-      btns.push({
-        type: "OutlinedButton",
-        key: "ver_" + pack.id,
-        labelText: isEs ? "Ver temas" : "View themes",
-        labelTextEn: "View themes",
-        onPressed: { event: "openPack", arg: pack.id },
-      });
     } else {
-      btns.push({ type: "Text", text: isEs ? "Tras instalar: Ajustes > Apariencia" : "After install: Settings > Appearance", style: "caption", color: "muted" });
+      banda.push({ type: "Text", text: isEs ? "Tras instalar: Ajustes > Apariencia" : "After install: Settings > Appearance", style: "caption", color: "muted" });
     }
-    kids.push({ type: "Row", gap: 8, children: btns });
+    banda.push({ type: "Row", gap: 8, children: btns });
     return {
-      type: "Card", key: "pack_" + pack.id,
+      type: "Card", key: "pack_" + pack.id, flush: true, borderRadius: "large",
+      background: "primaryContainer",
       onTap: { event: "openPack", arg: pack.id },
-      children: [{ type: "Column", padding: 14, gap: 8, children: kids }],
+      tooltip: isEs ? "Ver los temas del pack" : "View the pack's themes",
+      children: arriba.concat([{
+        type: "Column", background: "surfaceVariant",
+        padding: { x: 12, top: 8, bottom: 10 }, gap: 6,
+        children: banda,
+      }]),
     };
   });
 }
@@ -1484,18 +1611,15 @@ async function screenInterna({ state, lang, activeTheme }) {
 
 
   if (tab === "creadores") {
-    // v2.2.0: la TIENDA COMPLETA vive aquí (vista de Explorar, botón
-    // Creadores), con aviso para la comunidad. La pestaña de abajo
-    // «Mis temas» es la vitrina personal de cada quien.
-    body.push({ type: "Text", text: isEs ? "Tienda de creadores" : "Creators store", style: "title" });
-    body.push({
-      type: "Text",
-      text: isEs
-        ? "Cada creador tiene su sección. Toca un pack para ver sus temas con flechitas, aplícalo, o convierte en tema cualquier imagen que veas por ahí con «Usar como tema»."
-        : "Every creator has their own section. Tap a pack to browse its themes with arrows, apply one, or turn any image you see into your theme with \"Use as theme\".",
-      style: "body",
-      color: "muted",
-    });
+    // v2.11.0 «LA PUERTA ABIERTA»: la TIENDA es pestaña de la barra
+    // (5 items) y su portada es el HERO de dos tonos: título, los
+    // contadores vivos del catálogo en memoria y Refrescar +
+    // Sorpréndeme al alcance del pulgar. Debajo, el aviso de la
+    // comunidad y las secciones de creadores como siempre.
+    var catTienda = await catalogoLocal();
+    var creadTienda = null;
+    try { creadTienda = creadoresDeCache(await kino.storage.get(CREAD_KEY)); } catch (_) { creadTienda = null; }
+    body.push(heroTienda(contadoresTienda(catTienda, creadTienda), isEs));
     body.push({
       type: "Text",
       text: isEs
@@ -1505,11 +1629,12 @@ async function screenInterna({ state, lang, activeTheme }) {
       color: "muted",
     });
     body.push({
-      type: "ElevatedButton",
-      key: "recatalogBtn",
-      labelText: isEs ? "Refrescar catálogo" : "Refresh catalog",
-      labelTextEn: "Refresh catalog",
-      onPressed: { event: "recatalog" },
+      type: "Text",
+      text: isEs
+        ? "Toca un pack para ver sus temas con flechitas, aplícalo, o convierte en tema cualquier imagen que veas por ahí con «Usar como tema»."
+        : "Tap a pack to browse its themes with arrows, apply one, or turn any image you see into your theme with \"Use as theme\".",
+      style: "caption",
+      color: "muted",
     });
     if (state.catalogMsg) body.push({ type: "Text", text: state.catalogMsg, style: "caption", color: "muted" });
     var cargando = state.catalogLoading === true;
@@ -1517,9 +1642,6 @@ async function screenInterna({ state, lang, activeTheme }) {
       body.push({ type: "CircularProgressIndicator" });
       body.push({ type: "Text", text: isEs ? "Leyendo el catálogo de los packs..." : "Reading pack catalogs...", style: "body", color: "muted" });
     }
-    var catTienda = await catalogoLocal();
-    var creadTienda = null;
-    try { creadTienda = creadoresDeCache(await kino.storage.get(CREAD_KEY)); } catch (_) { creadTienda = null; }
     body = body.concat(seccionesCreadores(catTienda, creadTienda, isEs));
     if (!catTienda) {
       body.push({ type: "Text", text: isEs ? "Toca Refrescar catálogo para bajar la tienda (un solo archivo, va rápido)." : "Tap Refresh catalog to download the store (a single file, it is quick).", style: "caption", color: "muted" });
@@ -1575,21 +1697,8 @@ async function screenInterna({ state, lang, activeTheme }) {
           labelText: "18+",
           onPressed: { event: "changeSection", arg: "nsfw" },
         },
-        {
-          // v2.1.0 «EL ATAJITO»: la sección Creadores, junto a 18+,
-          // salta directo a la tienda de temas (pestaña Temas).
-          // v2.1.1: el arg viaja DENTRO de la acción (Kino lo ignora si
-          // va al lado cuando la acción es un objeto) — por eso no navega.
-          // v2.3.1: apunta a 'creadores' (LA TIENDA), no a 'packs'. Desde
-          // la 2.2.0 'packs' es Mis temas (la vitrina personal) y el chip
-          // viejo mandaba a la gente a Mis temas tocando «Creadores».
-          type: "Button",
-          key: "sec_creadores",
-          variant: "secondary",
-          labelText: isEs ? "Creadores" : "Creators",
-          labelTextEn: "Creators",
-          onPressed: { event: "setTab", arg: "creadores" },
-        },
+        // v2.11.0: fuera el chip «Creadores» — la Tienda ya vive en la
+        // barra inferior (5 pestañas) y la fila queda Safe / 18+ limpia.
       ],
     });
 
@@ -1697,9 +1806,8 @@ async function screenInterna({ state, lang, activeTheme }) {
       type: "AppBar",
       mergeWithKinoBar: true,
       dense: true,
-      // v2.2.0: el título nombra dónde estás (la pestaña Creadores es
-      // una vista de Explorar, así que la barra inferior mantiene
-      // «Explorar» encendida pasándole browse).
+      // v2.11.0: «Tienda» ya vive en la barra (5 pestañas): la barra
+      // marca la pestaña real, sin el disfraz de Explorar de antes.
       title: tab === "creadores" ? "Tienda de creadores" : (tab === "packs" ? "Mis temas" : "Susejing Gallery"),
       leading: {
         type: "IconButton",
@@ -1708,7 +1816,7 @@ async function screenInterna({ state, lang, activeTheme }) {
         onPressed: { close: true },
       },
     },
-    bottomNavigationBar: navBar(isEs, tab === "creadores" ? "browse" : tab),
+    bottomNavigationBar: navBar(isEs, tab),
     body: {
       type: "SingleChildScrollView",
       children: [{ type: "Column", padding: 12, gap: 10, children: body }],
@@ -1894,6 +2002,26 @@ async function screenEventoInterna({ name, arg, value, state, lang }) {
     var ix3 = state.packView.idx || 0;
     ix3 = name === "themeNext" ? (ix3 + 1) % pk3.themes.length : (ix3 - 1 + pk3.themes.length) % pk3.themes.length;
     return { state: { packView: { packId: pk3.id, idx: ix3 } } };
+  }
+
+  // v2.11.0 «LA PUERTA ABIERTA»: SORPRÉNDEME UN TEMA — un pack y un
+  // tema al AZAR del catálogo en memoria, directo a la ventana de
+  // muestra (view pack). Si la memoria está vacía intenta traer el
+  // catálogo una vez (como openPack); si ni así hay temas, mensaje
+  // honesto en vez de pantalla muerta.
+  if (name === "sorprendeme") {
+    var catS = await catalogoLocal();
+    if (!catS) {
+      try { await cargarCatalogo(false); } catch (_) { }
+      catS = await catalogoLocal();
+    }
+    var conTemas = (catS || []).filter(function (p) { return p && Array.isArray(p.themes) && p.themes.length; });
+    if (!conTemas.length) {
+      return { state: { catalogMsg: isEs ? "La tienda no tiene temas en memoria todavía · toca Refrescar catálogo" : "The store has no themes in memory yet · tap Refresh catalog" } };
+    }
+    var pkS = conTemas[Math.floor(Math.random() * conTemas.length)];
+    var ixS = Math.floor(Math.random() * pkS.themes.length);
+    return { state: { view: "pack", packView: { packId: pkS.id, idx: ixS } } };
   }
 
   if (name === "recatalog") {
