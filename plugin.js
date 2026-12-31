@@ -40,20 +40,25 @@
 // v2.10.2 «EL PERMISO DE RED»: manifiesto con «fetchHosts»: "any" — con el permiso de red
 // aprobado por su dueño, kino.fetch llega a cualquier sitio público https (adiós hojas de hosts
 // por cada fuente nueva). El aviso de «Host no permitido» ahora enseña dónde aprobar.
-const VERSION = "2.11.3";
-// 2.11.3 «LAS PORTADAS LIGERAS»: LA CURA DEL SCROLL TRABADO. La tienda
-// pintaba cada tarjeta con la portada COMPLETA del pack (el wallpaper
-// real de raw.githubusercontent, hasta 3840×2160 → decenas de MB de
-// bitmap por tarjeta): al resbalar la lista, Kino decodificaba
-// wallpapers enteros y el scroll se trababa arriba y abajo. La cura:
-// miniaturas NATIVAS de Kino (kino.image.thumbnail, 0.9.84: Kino
-// descarga, re-escala y re-codifica a JPEG de 400px), guardadas en el
-// almacén (capacidad grande por «storageLarge» en el manifiesto) y
-// pintadas como data: JPEG de ~12 KB. Se generan en SEGUNDO PLANO,
-// dosificadas (el contrato permite 20 por minuto: un kino.sleep entre
-// llamadas); mientras una portada no tiene miniatura, la tarjeta usa
-// la portada completa de siempre. El visor de temas (packDetalleView)
-// sigue con la portada REAL: ahí solo vive UNA imagen a la vez.
+const VERSION = "2.11.4";
+// 2.11.4 «LA TIENDA TRANQUILA»: (1) LA CURA DEL TIMEOUT: la 2.11.3
+// generaba miniaturas en segundo plano al entrar a la Tienda (21
+// wallpapers de hasta 5 MB descargándose y decodificándose a la vez) y
+// la llamada de pantalla se ahogaba: «Función: screen · Código:
+// timeout · screen didn't answer in 20000 ms» y Kino tumbaba el
+// plugin. TODO ese mecanismo se RETIRA (cero kino.image, cero data:
+// en el árbol, cero lecturas extra en el build): la Tienda vuelve al
+// camino probado de la 2.11.2 y nunca dispara red al pintarse.
+// (2) LA CURA DEL SCROLL TRABADO (la de verdad, sin riesgos): cada
+// tarjeta ya NO pinta la portada completa del pack (el wallpaper
+// real, hasta 3840×2160 → decenas de MB de bitmap decodificados al
+// resbalar): la lista queda SIN decodificar y resbala fluida arriba
+// y abajo. Las portadas siguen VIVAS donde no pesan: en la cabecera
+// de cada creador y en el visor de temas (packDetailView), que
+// muestra UNA portada real a la vez con sus flechitas.
+// 2.11.3 «LAS PORTADAS LIGERAS»: retirada por el timeout de arriba
+// (la idea de las miniaturas nativas era sana; su disparo automático
+// al entrar, no: ahogaba la pantalla).
 // 2.11.2 «LA LISTA QUE SÍ PINTA»: (1) LA CURA DE LA TIENDA VACÍA: la
 // ListView de la 2.11.1 recibía sus hijos en «children», pero una
 // ListView lee sus hijos en «ITEMS» (las parrillas GridView sí usan
@@ -229,10 +234,6 @@ const CAT_KEY = "packCatalog";
 const CAT_TTL = 6 * 3600 * 1000; // 6 horas de catálogo fresco
 const CREAD_KEY = "creators";
 const CREAD_TTL = 6 * 3600 * 1000; // 6 horas de creadores frescos
-const THUMB_KEY = "portadas:v1"; // v2.11.3: miniaturas de la tienda (data: JPEG en un solo valor)
-const THUMB_TTL = 30 * 24 * 3600 * 1000; // 30 días de miniatura fresca (el techo del almacén)
-const THUMB_W = 400; // px de ancho (el techo del contrato para kino.image.thumbnail)
-const THUMB_B = 12288; // bytes del JPEG (techo 32768; ligero para el árbol de pantalla)
 const POSTS_KEY = "posts:v1"; // la parrilla vive en storage, NUNCA en el parche
 const MIS_KEY = "misTemas"; // los temas que cada persona crea con «Usar como tema»
 const MAX_MIS = 60;
@@ -878,88 +879,12 @@ async function cargarCatalogo(forzar) {
   return packs;
 }
 
-// ---------- v2.11.3 «LAS PORTADAS LIGERAS»: miniaturas de la tienda ----------
-
-// El mapa de miniaturas vive en memoria mientras la sesión viva (una
-// sola lectura del almacén por sesión) y en el almacén entre sesiones.
-// Un solo valor JSON: { url: { t, d } } con el data: JPEG de cada
-// portada. «storageLarge» en el manifiesto agranda el almacén para
-// que quepan (el techo normal es de 256 KB en total).
-var thumbsMem = null; // { url: { t, d } } o null (aún sin leer)
-var thumbsVuelta = false; // solo una cadena de precalentado a la vez
-
-async function cargarThumbs() {
-  if (thumbsMem) return thumbsMem;
-  try {
-    var raw = await kino.storage.get(THUMB_KEY);
-    if (raw) {
-      var o = JSON.parse(raw);
-      if (o && typeof o === "object" && !Array.isArray(o)) { thumbsMem = o; return thumbsMem; }
-    }
-  } catch (_) { }
-  thumbsMem = {};
-  return thumbsMem;
-}
-
-async function guardarThumbs() {
-  try { await kino.storage.set(THUMB_KEY, JSON.stringify(thumbsMem)); } catch (_) { /* sin almacén */ }
-}
-
-function primeraPortada(pack) {
-  var ts = (pack && pack.themes) || [];
-  for (var i = 0; i < ts.length; i++) if (ts[i] && ts[i].cover) return ts[i].cover;
-  return null;
-}
-
-// La miniatura de una portada SI hay: fresca o no, la tarjeta la usa
-// mientras la cadena la refresca; sin miniatura, la portada completa.
-function thumbDe(thumbs, url) {
-  var e = thumbs && thumbs[url];
-  if (e && typeof e.d === "string" && e.d.indexOf("data:image/") === 0 && e.d.length <= 200000) return e.d;
-  return null;
-}
-
-// Genera en SEGUNDO PLANO las miniaturas que falten (o caducaron), al
-// ritmo del contrato: 20 llamadas por minuto. Fire-and-forget: la
-// pantalla nunca espera a esta cadena; las miniaturas aparecen en la
-// siguiente vuelta. Sin kino.image (Kino viejo) se queda como estaba.
-async function precalentarPortadas(packs) {
-  if (thumbsVuelta) return;
-  if (!(kino.image && typeof kino.image.thumbnail === "function")) return;
-  thumbsVuelta = true;
-  try {
-    await cargarThumbs();
-    var ahora = Date.now();
-    var pend = [];
-    var vivas = {};
-    var lista = Array.isArray(packs) ? packs : [];
-    for (var i = 0; i < lista.length; i++) {
-      var c = primeraPortada(lista[i]);
-      if (!c || vivas[c]) continue;
-      vivas[c] = true;
-      var e = thumbsMem[c];
-      if (!(e && e.d && (ahora - (e.t || 0)) < THUMB_TTL)) pend.push(c);
-    }
-    var borro = false;
-    for (var k in thumbsMem) { if (!vivas[k]) { delete thumbsMem[k]; borro = true; } } // portadas que ya no viven
-    if (borro || pend.length) await guardarThumbs();
-    for (var j = 0; j < pend.length; j++) {
-      try {
-        var d = await kino.image.thumbnail(pend[j], { maxWidth: THUMB_W, maxBytes: THUMB_B });
-        if (d && typeof d === "string" && d.indexOf("data:image/") === 0 && d.length <= 200000) {
-          thumbsMem[pend[j]] = { t: Date.now(), d: d };
-          await guardarThumbs();
-        }
-      } catch (err) {
-        // sin miniatura (red, host, demasiado grande, límite del
-        // minuto): la tarjeta sigue con la portada completa
-        var cod = String((err && err.code) || err);
-        if (cod.indexOf("rate") >= 0 && kino.sleep) { try { await kino.sleep(5000); } catch (_) { } }
-      }
-      if (j < pend.length - 1 && kino.sleep) { try { await kino.sleep(3500); } catch (_) { } } // 20/min del contrato
-    }
-  } finally { thumbsVuelta = false; }
-}
+// ---------- v2.11.3 «LAS PORTADAS LIGERAS»: RETIRADA en 2.11.4 ----------
+// El motor de miniaturas (kino.image.thumbnail disparado al entrar a
+// la Tienda) ahogaba la llamada de pantalla (timeout de 20 s) y tumbó
+// el plugin en el teléfono. Se quitó entero: sin kino.image, sin data:
+// en el árbol, sin lecturas de almacén extra. La cura del scroll es
+// estructural: la lista de la Tienda ya no decodifica NADA.
 
 function packDeCatalogo(catalogo, packId) {
   for (var i = 0; i < catalogo.length; i++) if (catalogo[i].id === packId) return catalogo[i];
@@ -1142,7 +1067,7 @@ function heroTienda(cuenta, isEs) {
   };
 }
 
-function seccionesCreadores(catalogo, creadores, isEs, thumbs) {
+function seccionesCreadores(catalogo, creadores, isEs) {
   var packs = catalogoBase(catalogo);
   var lista = Array.isArray(creadores) && creadores.length ? creadores : CREADORES_FIJOS;
   var usados = {};
@@ -1155,45 +1080,28 @@ function seccionesCreadores(catalogo, creadores, isEs, thumbs) {
     }
     if (!suyos.length) continue;
     kids = kids.concat(cabeceraCreador(cr, suyos, isEs));
-    kids = kids.concat(themePackCards(suyos, isEs, thumbs));
+    kids = kids.concat(themePackCards(suyos, isEs));
   }
   var otros = packs.filter(function (p) { return !usados[p.repo]; });
   if (otros.length) {
     kids = kids.concat(cabeceraCreador({ id: "otros", nombre: isEs ? "Otros creadores" : "Other creators" }, otros, isEs));
-    kids = kids.concat(themePackCards(otros, isEs, thumbs));
+    kids = kids.concat(themePackCards(otros, isEs));
   }
   return kids;
 }
 
-// v2.11.0 «LA PUERTA ABIERTA»: la tarjeta de pack viste la firma de la
-// casa (marco primaryContainer + banda del título en surfaceVariant
-// al pie, título en negrita), la portada 16:9 arriba con su margen de
-// 4 para que el tono asome; el toque de la tarjeta abre los temas del
-// pack (Ver temas implícito) y la banda queda con SOLO DOS botones:
-// Instalar y Abrir y aplicar (quien no trae pantalla, la guía corta).
-function themePackCards(catalogo, isEs, thumbs) {
+// v2.11.4 «LA TIENDA TRANQUILA»: la tarjeta de pack viste la firma de
+// la casa (marco primaryContainer + banda del título en surfaceVariant,
+// título en negrita) y YA NO PINTA PORTADA: cada wallpaper real pesaba
+// decenas de MB de bitmap al decodificar y el scroll se trababa; la
+// lista queda sin decodificar nada y resbala. Las portadas viven en
+// la cabecera del creador y en el visor de temas (una a la vez). El
+// toque de la tarjeta abre los temas del pack (Ver temas implícito) y
+// la banda queda con SOLO DOS botones: Instalar y Abrir y aplicar
+// (quien no trae pantalla, la guía corta).
+function themePackCards(catalogo, isEs) {
   var packs = catalogoBase(catalogo);
   return packs.map(function (pack) {
-    var portada = primeraPortada(pack);
-    var arriba = [];
-    if (portada) {
-      // v2.11.3 «LAS PORTADAS LIGERAS»: con miniatura en memoria la
-      // tarjeta pinta el data: JPEG pequeño (Kino decodifica 400px, no
-      // el wallpaper entero); sin ella, la portada completa de siempre.
-      var portadaLigera = thumbDe(thumbs, portada) || portada;
-      arriba.push({
-        type: "Column", padding: { x: 4, top: 4 },
-        children: [{
-          type: "Image", url: portadaLigera, aspect: "16:9", fit: "cover",
-          key: "cover_" + pack.id,
-          onTap: { event: "openPack", arg: pack.id },
-        }],
-      });
-    } else {
-      arriba.push({ type: "Column", padding: { x: 16, top: 12 }, children: [
-        { type: "Text", text: isEs ? "Sin portada ahora mismo · toca Refrescar catálogo" : "No cover right now · tap Refresh catalog", style: "caption", color: "muted" },
-      ] });
-    }
     var banda = [
       { type: "Text", text: pack.name, style: "h5", bold: true, maxLines: 1 },
       { type: "Text", text: pack.count + (isEs ? " temas · " : " themes · ") + pack.blurb, style: "caption", color: "muted", maxLines: 2 },
@@ -1224,11 +1132,11 @@ function themePackCards(catalogo, isEs, thumbs) {
       background: "primaryContainer",
       onTap: { event: "openPack", arg: pack.id },
       tooltip: isEs ? "Ver los temas del pack" : "View the pack's themes",
-      children: arriba.concat([{
+      children: [{
         type: "Column", background: "surfaceVariant",
         padding: { x: 12, top: 8, bottom: 8 }, gap: 8,
         children: banda,
-      }]),
+      }],
     };
   });
 }
@@ -1782,12 +1690,10 @@ async function screenInterna({ state, lang, activeTheme }) {
       body.push({ type: "CircularProgressIndicator" });
       body.push({ type: "Text", text: isEs ? "Leyendo el catálogo de los packs..." : "Reading pack catalogs...", style: "body", color: "muted" });
     }
-    // v2.11.3 «LAS PORTADAS LIGERAS»: las miniaturas se leen UNA vez
-    // por sesión (memoria) y la cadena de precalentado corre en segundo
-    // plano; esta vuelta pinta las que ya tiene.
-    var thumbsTda = await cargarThumbs();
-    body = body.concat(seccionesCreadores(catTienda, creadTienda, isEs, thumbsTda));
-    precalentarPortadas(catalogoBase(catTienda)).then(function () { }).catch(function () { });
+    // v2.11.4 «LA TIENDA TRANQUILA»: nada de miniaturas ni redes al
+    // pintar (la 2.11.3 ahogaba la pantalla con el precalentado y
+    // Kino la tumbaba por timeout): secciones directas, sin decodificar.
+    body = body.concat(seccionesCreadores(catTienda, creadTienda, isEs));
     if (!catTienda) {
       // v2.11.1: LA TIENDA SE BAJA SOLA — el refresco corre en segundo
       // plano (sin await: la pantalla vuelve al instante) y las
