@@ -40,7 +40,21 @@
 // v2.10.2 «EL PERMISO DE RED»: manifiesto con «fetchHosts»: "any" — con el permiso de red
 // aprobado por su dueño, kino.fetch llega a cualquier sitio público https (adiós hojas de hosts
 // por cada fuente nueva). El aviso de «Host no permitido» ahora enseña dónde aprobar.
-const VERSION = "2.11.0";
+const VERSION = "2.11.1";
+// 2.11.1 «EL VISOR CON FLECHAS»: (1) LA CURA DEL SCROLL DE LA TIENDA:
+// con el catálogo sin bajar la Tienda cae al plano fijo (21 packs) y
+// el SingleChildScrollView construía TODO de golpe: la lista se
+// desplazaba lenta o se trababa. La Tienda ahora es una ListView
+// PEREZOSA (flex, la raíz ya va en fill): solo construye lo visible
+// y resbala sola. (2) LA TIENDA SE BAJA SOLA: al entrar sin catálogo
+// en memoria, el refresco corre en SEGUNDO PLANO (sin esperar): las
+// portadas aparecen al volver a entrar o al tocar cualquier cosa —
+// el botón Refrescar queda para el reintento manual. (3) EL VISOR:
+// el detalle de imagen estrena flechas de verdad: ← → flanqueando la
+// foto (IconButton a cada lado, la imagen con su zoom al centro), el
+// contador de posición sigue en la barra de arriba y el swipe queda
+// como estaba; los botoncitos «← Anterior / Siguiente →» de abajo se
+// retiran (el visor los reemplaza).
 // 2.11.0 «LA PUERTA ABIERTA»: (1) LA CURA DEL FILTRO: con el control
 // parental puesto, Gallery NI APARECÍA en la tienda de plugins. El
 // manifiesto nunca tuvo la categoría «adult» ni screen.adult; la señal
@@ -1532,12 +1546,16 @@ async function screenInterna({ state, lang, activeTheme }) {
       }
       tagBtns.push({ type: "Row", gap: 8, children: filaT });
     }
+    // v2.11.1 «EL VISOR CON FLECHAS»: como una galería de verdad — la
+    // foto al centro (con su zoom) y una flecha a cada lado; el
+    // contador de posición vive en la barra de arriba (posTxt) y el
+    // swipe de siempre sigue funcionando. Los botoncitos de abajo se
+    // retiran: el visor los reemplaza.
     var detailKids = [
-      { type: "SingleChildScrollView", zoom: { max: 3 }, children: [{ type: "Image", url: p.sample || p.file || p.preview, aspect: "3:4", fit: "contain", key: "shareImg" }] },
-      { type: "Row", gap: 8, children: [
-        { type: "OutlinedButton", key: "prevBtn", labelText: isEs ? "← Anterior" : "← Prev", labelTextEn: "← Prev", onPressed: { event: "prevImg" } },
-        { type: "Text", text: posTxt, style: "caption", color: "muted" },
-        { type: "OutlinedButton", key: "nextBtn", labelText: isEs ? "Siguiente →" : "Next →", labelTextEn: "Next →", onPressed: { event: "nextImg" } },
+      { type: "Row", gap: 4, children: [
+        { type: "IconButton", key: "prevArrow", icon: "arrow_back", labelText: isEs ? "Anterior" : "Previous", labelTextEn: "Previous", onPressed: { event: "prevImg" } },
+        { type: "SingleChildScrollView", flex: 1, zoom: { max: 3 }, children: [{ type: "Image", url: p.sample || p.file || p.preview, aspect: "3:4", fit: "contain", key: "shareImg" }] },
+        { type: "IconButton", key: "nextArrow", icon: "arrow_forward", labelText: isEs ? "Siguiente" : "Next", labelTextEn: "Next", onPressed: { event: "nextImg" } },
       ] },
       { type: "Text", text: (p.width && p.height) ? (source.name + " · " + p.width + "x" + p.height) : source.name, style: "caption", color: "muted" },
       { type: "Text", text: String(p.tags || "").slice(0, 300), style: "caption" }
@@ -1644,7 +1662,14 @@ async function screenInterna({ state, lang, activeTheme }) {
     }
     body = body.concat(seccionesCreadores(catTienda, creadTienda, isEs));
     if (!catTienda) {
-      body.push({ type: "Text", text: isEs ? "Toca Refrescar catálogo para bajar la tienda (un solo archivo, va rápido)." : "Tap Refresh catalog to download the store (a single file, it is quick).", style: "caption", color: "muted" });
+      // v2.11.1: LA TIENDA SE BAJA SOLA — el refresco corre en segundo
+      // plano (sin await: la pantalla vuelve al instante) y las
+      // portadas aparecen al volver a entrar o al tocar algo; el
+      // botón Refrescar queda para el reintento manual. Si la red
+      // falla, el catch de siempre la calla (el mensaje de abajo manda).
+      cargarCatalogo(true).then(function () { }).catch(function () { });
+      cargarCreadores(true).then(function () { }).catch(function () { });
+      body.push({ type: "Text", text: isEs ? "La tienda se está bajando sola en segundo plano · si las portadas no aparecen al volver, toca Refrescar catálogo" : "The store is downloading itself in the background · if covers do not appear when you come back, tap Refresh catalog", style: "caption", color: "muted" });
     }
   } else if (tab === "packs") {
     // v2.2.0 «MIS TEMAS»: la vitrina personal. Los temas que cada
@@ -1817,10 +1842,23 @@ async function screenInterna({ state, lang, activeTheme }) {
       },
     },
     bottomNavigationBar: navBar(isEs, tab),
-    body: {
-      type: "SingleChildScrollView",
-      children: [{ type: "Column", padding: 12, gap: 10, children: body }],
-    },
+    // v2.11.1 «EL VISOR CON FLECHAS»: la TIENDA va en ListView
+    // perezosa (flex: la raíz ya va en fill) — con el plano fijo de 21
+    // packs, el SingleChildScrollView construía todo de golpe y la
+    // lista se desplazaba lenta o se trababa; la ListView solo
+    // construye lo visible y resbala sola. El resto de pestañas
+    // mantiene el scroll de siempre (sus parrillas ya son perezosas).
+    body: tab === "creadores"
+      ? {
+          type: "ListView", flex: 1, columns: 1,
+          children: body.map(function (n) {
+            return Object.assign({}, n, { margin: { x: 12, top: 5, bottom: 5 } });
+          }),
+        }
+      : {
+          type: "SingleChildScrollView",
+          children: [{ type: "Column", padding: 12, gap: 10, children: body }],
+        },
   };
 }
 
